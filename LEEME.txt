@@ -1,0 +1,16 @@
+VEGA Y EL REINO DE LAS ESTRELLAS
+Versión web autónoma para GitHub Pages
+
+1. Descomprime este archivo ZIP.
+2. Sube index.html, style.css, game.js, la carpeta assets y .nojekyll
+   a la raíz del repositorio de GitHub.
+3. En Settings > Pages, elige Deploy from a branch, main y / (root).
+4. Abre la dirección de GitHub Pages que se muestra una vez publicado.
+
+No necesita servidor, instalación, cuenta de ChatGPT ni dependencias.
+Es compatible con controles táctiles y teclado.
+El progreso se guarda localmente en cada navegador. La voz en español
+depende de las voces disponibles en el dispositivo.
+
+Recuerda: un GitHub Pages público incluye el nombre de pila de la
+protagonista en la interfaz (Vega), pero no almacena datos en un servidor.

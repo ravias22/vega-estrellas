@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#183c48">
+<title>Vega y el Reino de las Estrellas</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+<section id="home" class="screen home">
+  <div class="home-art"></div><div class="home-shade"></div>
+  <div class="topbar"><span class="brand"><span class="brand-star">✦</span> Aventura de Vega</span><button class="round glass" id="soundHome" aria-label="Activar o desactivar sonido">♫</button></div>
+  <div class="home-copy">
+    <div class="eyebrow"><span class="tiny-star">✦</span> Una aventura mágica para aprender</div>
+    <h1>Vega y el Reino<br><em>de las Estrellas</em></h1>
+    <p>Las estrellas del reino se han escondido. ¡Explora sus islas con el pequeño explorador Nilo y devuélveles la luz!</p>
+    <button class="primary giant" id="play"><span class="play-icon">▶</span> ¡A jugar!</button>
+    <div class="home-actions"><button class="subtle" id="homeCollection">✦ &nbsp; Mi colección</button><button class="subtle" id="homeParents">👤 &nbsp; Para familias</button></div>
+  </div>
+  <div class="hero-display"><img id="heroHome" src="assets/nilo.webp" alt="Nilo, un pequeño panda rojo aventurero"><div class="hero-orb">✦</div><div class="hero-shadow"></div></div>
+  <div class="save-chip"> <span class="star-small">✦</span> <b id="homeStars">0</b> estrellas &nbsp; <span class="chip-dot"></span> &nbsp;<b id="homeWorlds">0/6</b> mundos</div>
+</section>
+<section id="map" class="screen map hidden">
+  <div class="map-backdrop"></div><header class="map-header"><button class="round" data-back="home" aria-label="Volver a inicio">‹</button><div><span class="eyebrow">EL REINO</span><h2>Elige tu próxima aventura</h2></div><div class="map-count" id="mapCount">✦ 0</div></header>
+  <div class="world-grid" id="worldGrid"></div>
+  <footer class="map-footer">Las islas se abren al completar la aventura anterior. ¡Puedes repetirlas cuando quieras!</footer>
+</section>
+<section id="game" class="screen game hidden">
+  <canvas id="worldCanvas" role="img" aria-label="Mundo de plataformas de Nilo"></canvas>
+  <div class="game-top"><button class="round glass dark" id="pause" aria-label="Pausar partida">Ⅱ</button><div class="level-pill"><span id="levelName">Prado de las Letras</span><div class="meter"><div id="progressBar"></div></div></div><div class="score-pill"><span class="star-small">✦</span> <b id="score">0</b><span class="hud-sep"></span><span class="gem-small">◆</span><b id="gatesScore">0/3</b></div></div>
+  <div id="tutorial" class="tutorial"><div class="tutorial-icon">↔</div><div><b>¡Vamos, Nilo!</b><span>Muévete y salta para recoger estrellas.</span></div></div>
+  <div class="controls"><div class="move-controls"><button class="control" id="left" aria-label="Mover a la izquierda">‹</button><button class="control" id="right" aria-label="Mover a la derecha">›</button></div><button class="control jump" id="jump" aria-label="Saltar"><span>↑</span><small>SALTO</small></button></div>
+</section>
+<section id="collection" class="screen collection hidden">
+  <header class="map-header"><button class="round" data-back="home" aria-label="Volver a inicio">‹</button><div><span class="eyebrow">TUS LOGROS</span><h2>El cofre de Vega</h2></div><div class="map-count" id="collectionCount">✦ 0</div></header>
+  <div class="treasure-grid" id="treasureGrid"></div>
+  <div class="collection-note">¡Cada isla completada ilumina una estrella del Reino!</div>
+</section>
+<section id="parents" class="screen parents hidden">
+ <header class="map-header"><button class="round" data-back="home" aria-label="Volver a inicio">‹</button><div><span class="eyebrow">PARA FAMILIAS</span><h2>El progreso de Vega</h2></div></header>
+ <div id="parentPanel" class="parent-panel"></div>
+</section>
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div id="modalCard" class="modal-card"></div></div>
+<div class="toast hidden" id="toast" aria-live="polite"></div>
+</main>
+<script src="game.js"></script>
+</body>
+</html>
