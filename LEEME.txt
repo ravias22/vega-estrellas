@@ -1,5 +1,5 @@
-ALBA Y EL JARDÍN MÁGICO · versión 2
-Juego web para 3 años, sin servidor, instalación ni dependencias.
+ALBA Y EL JARDÍN MÁGICO · versión 3
+Juego web para 3 a 5 años, sin servidor, instalación ni dependencias.
 Se publica con GitHub Pages en la carpeta /alba/ de la rama main.
 
 ARCHIVOS
@@ -15,7 +15,7 @@ PARA PROBARLO EN TU ORDENADOR
   y entra en http://localhost:8000
 
 AL PUBLICAR UN CAMBIO
-  Sube el número de ?v=2 en index.html, para que los navegadores
+  Sube el número de ?v=3 en index.html, para que los navegadores
   no sigan usando los archivos antiguos.
 
 El progreso se guarda solo en cada navegador. La voz depende de que el
