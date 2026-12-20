@@ -19,8 +19,10 @@ const TRAZOS={
 };
 const shape=(n,fill)=>'<span class="object">'+svg('<g transform="translate(0 5)" fill="#2b4f4533" stroke="#2b4f4500" stroke-width="5" stroke-linejoin="round">'+TRAZOS[n]+'</g><g fill="'+fill+'" stroke="'+fill+'" stroke-width="5" stroke-linejoin="round">'+TRAZOS[n]+'</g><ellipse cx="36" cy="32" rx="12" ry="7" fill="#fff" opacity=".35" transform="rotate(-25 36 32)"/>')+'</span>';
 // Todos los dibujos miden lo mismo: así tiene que contar, no fijarse en el tamaño.
-const grupo=(n,item)=>'<span class="grupo">'+obj(item).repeat(n)+'</span>';
+const grupo=(n,item)=>'<span class="grupo'+(n>6?' g5':'')+'">'+obj(item).repeat(n)+'</span>';
 const tamano=(t,item)=>'<span class="tam tam-'+t+'">'+obj(item)+'</span>';
+const serie=l=>'<span class="serie">'+l.join('')+'<b>?</b></span>';
+const escalera='<span class="escalera" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
 const numero=n=>'<span class="numeral">'+n+'</span>';
 const globo=hex=>svg('<path d="M50 78q-6 9 1 14t-1 8" fill="none" stroke="#6b7f7a" stroke-width="2"/><path d="M50 4c24 0 34 18 34 36S62 76 50 78C38 76 16 58 16 40S26 4 50 4Z" fill="'+hex+'"/><path d="M50 76l-7 8h14Z" fill="'+hex+'"/><path d="M50 4c24 0 34 18 34 36S62 76 50 78c20-14 24-44 0-74Z" fill="#000" opacity=".1"/><ellipse cx="35" cy="26" rx="7" ry="12" fill="#fff" opacity=".55" transform="rotate(24 35 26)"/>');
 const SUELO='<ellipse cx="50" cy="90" rx="46" ry="8" fill="#7fc36a"/>';

@@ -8,8 +8,8 @@ const POR_RONDA=4;
 
 /* ---------- Guardado ---------- */
 const dataKey='alba-jardin-magico-2026-v1'; // misma clave que la primera versión: conserva las flores
-const ficha=()=>({flowers:0,rounds:0,tries:0,correct:0,preguntas:0,primera:0,nivel:1,racha:0});
-const defaults=()=>({sound:true,flowers:0,rounds:0,jardin:'',topics:Object.fromEntries(worlds.map(w=>[w.id,ficha()]))});
+const ficha=()=>({flowers:0,rounds:0,tries:0,correct:0,preguntas:0,primera:0,nivel:NIVEL_INICIAL,racha:0}); // racha: rondas flojas seguidas
+const defaults=()=>({version:3,sound:true,flowers:0,rounds:0,jardin:'',topics:Object.fromEntries(worlds.map(w=>[w.id,ficha()]))});
 let saved=defaults();
 try{
   const s=JSON.parse(localStorage.getItem(dataKey)||'null');
@@ -17,7 +17,9 @@ try{
     const ok=defaults(),num=v=>Math.max(0,Math.floor(Number(v))||0);
     ok.sound=s.sound!==false;ok.flowers=num(s.flowers);ok.rounds=num(s.rounds);
     for(const w of worlds)if(s.topics[w.id])for(const k in ok.topics[w.id])if(s.topics[w.id][k]!==undefined)ok.topics[w.id][k]=num(s.topics[w.id][k]);
-    for(const w of worlds){const t=ok.topics[w.id];t.nivel=Math.min(3,Math.max(1,t.nivel))}
+    for(const w of worlds){const t=ok.topics[w.id];t.nivel=Math.min(NIVEL_MAX,Math.max(1,t.nivel));
+      // Las partidas anteriores a esta versión empiezan, como mínimo, en el nivel inicial nuevo.
+      if(s.version!==3){t.nivel=Math.max(NIVEL_INICIAL,t.nivel);t.racha=0}}
     // El jardín es una lista de flores: una cifra por flor, con el número de su actividad.
     ok.jardin=typeof s.jardin==='string'?s.jardin.replace(/[^0-8]/g,''):worlds.map((w,i)=>String(i).repeat(Math.min(400,ok.topics[w.id].flowers))).join('');
     saved=ok;
@@ -57,7 +59,7 @@ function show(id){
 function updateSound(){document.querySelectorAll('[data-sound]').forEach(b=>{b.textContent=saved.sound?'🔊':'🔇';b.setAttribute('aria-pressed',String(saved.sound));b.setAttribute('aria-label',saved.sound?'Desactivar sonido':'Activar sonido')})}
 function toggleSound(){saved.sound=!saved.sound;persist();updateSound();if(!saved.sound)stopSpeech();else if(scene==='game'&&phase==='question')repetir();else chime('tap')}
 function renderMap(){
-  $('mapGrid').innerHTML=worlds.map((w,i)=>{const t=saved.topics[w.id];return '<button data-world="'+i+'" class="map-card" style="--tint:'+w.tint+';--edge:'+w.edge+'" aria-label="Jugar a '+esc(w.title)+', nivel '+t.nivel+'"><span class="map-item">'+iconoMapa(w.id)+'</span><span class="map-title">'+esc(w.title)+'</span><span class="map-level" aria-hidden="true">'+'★'.repeat(t.nivel)+'<i>'+'★'.repeat(3-t.nivel)+'</i></span></button>'}).join('');
+  $('mapGrid').innerHTML=worlds.map((w,i)=>{const t=saved.topics[w.id];return '<button data-world="'+i+'" class="map-card" style="--tint:'+w.tint+';--edge:'+w.edge+'" aria-label="Jugar a '+esc(w.title)+', nivel '+t.nivel+'"><span class="map-item">'+iconoMapa(w.id)+'</span><span class="map-title">'+esc(w.title)+'</span><span class="map-level" aria-hidden="true">'+'★'.repeat(t.nivel)+'<i>'+'★'.repeat(NIVEL_MAX-t.nivel)+'</i></span></button>'}).join('');
   $('mapGrid').querySelectorAll('[data-world]').forEach(b=>b.onclick=()=>{chime('tap');startRound(Number(b.dataset.world))});
 }
 
@@ -75,9 +77,9 @@ function mantener(b,hacer){
 function aviso(t){$('aviso').textContent=t;$('aviso').classList.remove('hidden');clearTimeout(aviso.t);aviso.t=setTimeout(()=>$('aviso').classList.add('hidden'),2200)}
 function renderParents(){
   $('parentsPanel').innerHTML='<div class="parent-card"><h3>Progreso en este dispositivo</h3><div class="parent-stats"><div><b>'+saved.flowers+'</b>Flores plantadas</div><div><b>'+saved.rounds+'</b>Aventuras completas</div></div></div>'+
-  '<div class="parent-card"><h3>Qué va aprendiendo</h3>'+worlds.map((w,i)=>{const t=saved.topics[w.id];return '<div class="parent-row"><span class="parent-name"><i class="mini-flor">'+flor(i,false)+'</i><span>'+esc(w.title)+'<small>'+(t.preguntas?t.primera+' de '+t.preguntas+' a la primera':'Aún sin datos')+'</small></span></span><span class="niveles" role="group" aria-label="Nivel de '+esc(w.title)+'">'+[1,2,3].map(n=>'<button data-tema="'+w.id+'" data-nivel="'+n+'" class="'+(t.nivel===n?'on':'')+'" aria-pressed="'+(t.nivel===n)+'" aria-label="Nivel '+n+'">'+n+'</button>').join('')+'</span></div>'}).join('')+
-  '<p>'+EXPLICA_NIVEL.join(' ')+' En Parejas y en ¿Dónde vive? cambia el número de dibujos.</p><p>Sube de nivel al completar dos aventuras perfectas seguidas y baja si le cuesta. También puedes cambiarlo tú aquí.</p></div>'+
-  '<div class="parent-card"><h3>Sonido</h3><div class="parent-row"><span>Sonido y voz en español</span><button class="secondary" id="parentSound">'+(saved.sound?'Activados':'Desactivados')+'</button></div>'+(hayVoz()?'<p>Los niveles 2 y 3 se juegan escuchando. Comprueba que el volumen está alto.</p>':'<p><b>Ahora no hay voz en español disponible.</b> Por eso se enseña siempre el dibujo de muestra, en cualquier nivel.</p>')+'</div>'+
+  '<div class="parent-card"><h3>Qué va aprendiendo</h3>'+worlds.map((w,i)=>{const t=saved.topics[w.id];return '<div class="parent-row"><span class="parent-name"><i class="mini-flor">'+flor(i,false)+'</i><span>'+esc(w.title)+'<small>'+(t.preguntas?t.primera+' de '+t.preguntas+' a la primera':'Aún sin datos')+'</small></span></span><span class="niveles" role="group" aria-label="Nivel de '+esc(w.title)+'">'+[1,2,3,4].map(n=>'<button data-tema="'+w.id+'" data-nivel="'+n+'" class="'+(t.nivel===n?'on':'')+'" aria-pressed="'+(t.nivel===n)+'" aria-label="Nivel '+n+'">'+n+'</button>').join('')+'</span></div>'}).join('')+
+  '<p><b>Niveles.</b> '+EXPLICA_NIVEL.join(' ')+'</p><p>Sube al completar una aventura acertando todo a la primera, y baja tras dos seguidas que le cuesten. También puedes cambiarlo tú aquí.</p></div>'+
+  '<div class="parent-card"><h3>Sonido</h3><div class="parent-row"><span>Sonido y voz en español</span><button class="secondary" id="parentSound">'+(saved.sound?'Activados':'Desactivados')+'</button></div>'+(hayVoz()?'<p>A partir del nivel 2 se juega escuchando. Comprueba que el volumen está alto.</p>':'<p><b>Ahora no hay voz en español disponible.</b> Por eso se enseña siempre el dibujo de muestra, en cualquier nivel.</p>')+'</div>'+
   '<div class="parent-card"><h3>Jugar juntos</h3><p>Nombra los dibujos con ella y pregúntale de qué color son o cuántos hay. No hay prisas, vidas ni anuncios. Todo se guarda solo en este dispositivo.</p><button class="secondary" id="reset">Reiniciar jardín</button></div>';
   $('parentsPanel').querySelectorAll('[data-nivel]').forEach(b=>b.onclick=()=>{const t=saved.topics[b.dataset.tema],y=$('parents').scrollTop;t.nivel=Number(b.dataset.nivel);t.racha=0;persist();renderParents();$('parents').scrollTop=y});
   $('parentSound').onclick=()=>{const y=$('parents').scrollTop;toggleSound();renderParents();$('parents').scrollTop=y};
@@ -106,52 +108,106 @@ function renderGarden(nuevas=0){
 }
 
 /* ---------- Preguntas ----------
-   Nivel 1: con muestra y dos dibujos. Nivel 2: solo la voz.
-   Nivel 3: solo la voz y más dibujos, o preguntas nuevas. */
+   1: con muestra y dos dibujos.  2: solo la voz y tres dibujos.
+   3: cuatro dibujos y preguntas más difíciles.  4: hay que pensar:
+   adivinanzas, series, sumas o dos condiciones a la vez. */
 const opciones=(pool,ans,n)=>shuffle([ans,...shuffle(pool.filter(x=>x!==ans)).slice(0,n-1)]);
 function elegirObjetivos(pool,n){let t=shuffle(pool);while(t.length<n)t=t.concat(shuffle(pool));for(let i=1;i<t.length;i++)if(t[i]===t[i-1]){const j=t.findIndex((x,k)=>k>i&&x!==t[i]);if(j>0)[t[i],t[j]]=[t[j],t[i]]}return t.slice(0,n)}
+const esSon=a=>todo[a].el==='las'?'Son ':'Es ',estan=a=>todo[a].el==='las'?'están ':'está ';
+// "¿Qué sigue?": muestra una serie que se repite y hay que continuarla.
+function preguntaSerie(base,pool,ver,nombre,art){
+  const [a,b,c,d]=shuffle(pool),molde=pick([[a,b],[a,a,b],[a,b,c],[a,b,b]]),largo=5;
+  const l=Array.from({length:largo},(_,i)=>molde[i%molde.length]),r=molde[largo%molde.length];
+  return{...base,siempre:true,ancho:true,prompt:'¿Qué sigue?',voice:'Mira la fila. ¿Qué dibujo sigue?',answer:r,options:shuffle([...new Set([a,b,c,d])]),target:serie(l.map(ver)),ver,nombre,hint:'Dilo conmigo: '+l.map(nombre).join(', ')+'… ¿y ahora?',bien:'¡Eso es! Sigue '+art(r)+'.'};
+}
 function makeQuestions(id,nivel){
-  const n=nivel===3?3:2,base={muestra:nivel===1};
-  if(id==='colors'||id==='balloons'){
+  const n=[2,3,4,4][nivel-1],base={muestra:nivel===1,nivel};
+  if(id==='colors'){
     const pool=hasta(COLORES,nivel);
-    return elegirObjetivos(pool,POR_RONDA).map(a=>id==='colors'
-      ?{...base,prompt:'Toca el '+a,voice:'Toca el color '+a+'.',answer:a,options:opciones(pool,a,n),target:color(a),ver:color,nombre:o=>o,hint:'Busca el color '+a+'.',bien:'Es el color '+a+'.'}
-      :{...base,tipo:'globos',prompt:'¡Explota los globos!',voice:'¡Explota los globos de color '+a+'!',answer:a,colores:opciones(pool,a,nivel+1),cuantos:nivel===3?8:6,target:globo(COLORES[a].hex)});
+    if(nivel===4){
+      const cosas=Object.keys(todo).filter(k=>todo[k].c);
+      return elegirObjetivos(cosas,POR_RONDA).map((a,i)=>{
+        const c=todo[a].c;
+        if(i%2)return{...base,prompt:'¿Qué es de color '+c+'?',voice:'¿Qué es de color '+c+'?',answer:a,options:shuffle([a,...shuffle(cosas).filter((x,k,l)=>todo[x].c!==c&&l.findIndex(y=>todo[y].c===todo[x].c)===k).slice(0,3)]),target:color(c),ver:obj,nombre:o=>o,hint:'Busca algo de color '+c+'.',bien:mayus(con(a))+(todo[a].el==='las'?' son':' es')+' de color '+c+'.'};
+        return{...base,prompt:'¿De qué color '+(todo[a].el==='las'?'son ':'es ')+con(a)+'?',voice:'¿De qué color '+(todo[a].el==='las'?'son ':'es ')+con(a)+'?',answer:c,options:opciones(pool,c,n),target:obj(a),ver:color,nombre:o=>o,hint:'Piensa en '+con(a)+'.',bien:mayus(con(a))+(todo[a].el==='las'?' son':' es')+' de color '+c+'.'};
+      });
+    }
+    return elegirObjetivos(pool,POR_RONDA).map(a=>({...base,prompt:'Toca el '+a,voice:'Toca el color '+a+'.',answer:a,options:opciones(pool,a,n),target:color(a),ver:color,nombre:o=>o,hint:'Busca el color '+a+'.',bien:'Es el color '+a+'.'}));
+  }
+  if(id==='balloons'){
+    const pool=hasta(COLORES,nivel);
+    return elegirObjetivos(pool,POR_RONDA).map(a=>{
+      // En el nivel 4 hay que recordar dos colores a la vez.
+      const buscar=nivel===4?[a,pick(pool.filter(c=>c!==a))]:[a],otros=shuffle(pool.filter(c=>!buscar.includes(c))).slice(0,[1,2,3,3][nivel-1]);
+      return{...base,tipo:'globos',prompt:buscar.length>1?'¡Explota dos colores!':'¡Explota los globos!',voice:'¡Explota los globos de color '+buscar.join(' y '+(buscar.length>1?'de color ':''))+'!',buscar,otros,veces:nivel===4?2:3,cuantos:[6,8,10,10][nivel-1],target:buscar.map(c=>globo(COLORES[c].hex)).join('')};
+    });
   }
   if(id==='shapes'){
-    const pool=hasta(FORMAS,nivel),tinte=['#5caee6','#e88b79','#eebf3f','#7fc55c'];
-    return elegirObjetivos(pool,POR_RONDA).map((a,i)=>{const la=FORMAS[a].el+' '+a,ver=o=>shape(o,tinte[i]);return{...base,prompt:'Toca '+la,voice:'Toca '+la+'.',answer:a,options:opciones(pool,a,n),target:ver(a),ver,nombre:o=>o,hint:'Busca '+la+'.',bien:'Es '+la+'.'}});
+    const pool=hasta(FORMAS,nivel),tinte=['#5caee6','#e88b79','#eebf3f','#7fc55c'],la=a=>FORMAS[a].el+' '+a;
+    return elegirObjetivos(pool,POR_RONDA).map((a,i)=>{
+      if(nivel===4&&i%2){const f=shuffle(pool).slice(0,4),cs=Object.fromEntries(f.map((x,k)=>[x,tinte[k]]));return preguntaSerie(base,f,o=>shape(o,cs[o]),o=>o,la)}
+      if(nivel===4){
+        // Forma y color a la vez: las otras tarjetas aciertan solo en una de las dos cosas.
+        const cs=['rojo','azul','amarillo','verde','morado'],c=pick(cs),c2=pick(cs.filter(x=>x!==c)),f2=pick(pool.filter(x=>x!==a)),k=(f,x)=>f+'|'+x;
+        const dice=o=>{const[f,x]=o.split('|');return f+' '+(FORMAS[f].el==='la'?COLORES[x].fem||x:x)},ver=o=>{const[f,x]=o.split('|');return shape(f,COLORES[x].hex)},r=k(a,c),txt=FORMAS[a].el+' '+dice(r);
+        return{...base,prompt:'Toca '+txt,voice:'Toca '+txt+'.',answer:r,options:shuffle([r,k(a,c2),k(f2,c),k(f2,c2)]),target:ver(r),ver,nombre:dice,hint:'Busca '+txt+'. Fíjate en la forma y en el color.',bien:'Es '+txt+'.'};
+      }
+      const ver=o=>shape(o,tinte[i]);return{...base,prompt:'Toca '+la(a),voice:'Toca '+la(a)+'.',answer:a,options:opciones(pool,a,n),target:ver(a),ver,nombre:o=>o,hint:'Busca '+la(a)+'.',bien:'Es '+la(a)+'.'};
+    });
   }
   if(id==='animals'||id==='fruit'){
-    const lista=id==='animals'?ANIMALES:FRUTAS,pool=hasta(lista,nivel);
+    const animal=id==='animals',lista=animal?ANIMALES:FRUTAS,pool=hasta(lista,nivel);
     return elegirObjetivos(pool,POR_RONDA).map((a,i)=>{
-      const q={...base,answer:a,options:opciones(pool,a,n),target:obj(a),ver:obj,nombre:o=>o,hint:'Busca '+con(a)+'.',bien:(todo[a].el==='las'?'Son ':'Es ')+con(a)+'.'};
+      const lo=todo[a].el==='las'?'las':todo[a].el==='la'?'la':'lo',q={...base,answer:a,options:opciones(pool,a,n),target:obj(a),ver:obj,nombre:o=>o,hint:'Busca '+con(a)+'.',bien:esSon(a)+con(a)+'.'};
       if(todo[a].hace)q.bien=mayus(con(a))+' hace '+todo[a].hace+'.';
-      // En el nivel 3, la mitad de los animales se adivinan por su sonido.
-      if(nivel===3&&todo[a].hace&&i%2)return{...q,prompt:'¿Quién hace así?',voice:'¿Quién hace '+todo[a].hace+'?',hint:'Es '+con(a)+'. Búscalo.'.replace('lo',todo[a].el==='la'?'la':'lo')};
-      return{...q,prompt:'¿Dónde está'+(todo[a].el==='las'?'n ':' ')+con(a)+'?',voice:'¿Dónde está'+(todo[a].el==='las'?'n ':' ')+con(a)+'?'};
+      if(nivel===4&&i===3){
+        if(animal)return preguntaSerie(base,pool,obj,o=>o,con);
+        const intruso=pick(hasta(ANIMALES,3));return{...base,prompt:'¿Cuál no es una fruta?',voice:'¿Cuál no es una fruta?',answer:intruso,options:shuffle([intruso,...shuffle(pool).slice(0,3)]),target:obj(intruso),ver:obj,nombre:o=>o,hint:'Busca el que no se come de postre. ¡Es un animal!',bien:mayus(con(intruso))+' no es una fruta. ¡Es un animal!'};
+      }
+      if(nivel===4)return{...q,prompt:animal?'¿Quién es?':'¿Qué fruta es?',voice:todo[a].pista+'. '+(animal?'¿Quién es?':'¿Qué fruta es?'),hint:todo[a].pista+'.',bien:'¡'+esSon(a)+con(a)+'! '+todo[a].pista+'.'};
+      if(nivel===3&&todo[a].hace&&i%2)return{...q,prompt:'¿Quién hace así?',voice:'¿Quién hace '+todo[a].hace+'?',hint:'Es '+con(a)+'. Búsca'+lo+'.'};
+      return{...q,prompt:'¿Dónde '+estan(a)+con(a)+'?',voice:'¿Dónde '+estan(a)+con(a)+'?'};
     });
   }
   if(id==='numbers'){
-    const pool=[1,2,3,4,5].slice(0,nivel+2);
+    const contables=Object.keys(FRUTAS).filter(f=>!['uvas','cerezas'].includes(f)),cuenta=a=>NUMEROS.slice(1,a+1).join(', ');
+    const pool=nivel===4?[0,1,2,3]:nivel===3?[3,4,5,6]:[1,2,3,4,5].slice(0,nivel===1?3:5);
     return elegirObjetivos(pool,POR_RONDA).map((a,i)=>{
-      const item=pick(Object.keys(FRUTAS).filter(f=>FRUTAS[f].desde<3&&f!=='uvas')),cuenta=NUMEROS.slice(1,a+1).join(', '),q={...base,answer:a,options:opciones(pool,a,n),nombre:o=>NUMEROS[o],hint:'Cuenta conmigo: '+cuenta+'.',bien:a===1?'Hay uno.':mayus(cuenta)+'. ¡Hay '+NUMEROS[a]+'!'};
-      if(nivel===3&&i%2)return{...q,siempre:true,ancho:true,prompt:'¿Cuántos hay?',voice:'¿Cuántos dibujos hay? Cuéntalos.',target:grupo(a,item),ver:numero};
-      return{...q,prompt:'¿Dónde hay '+NUMEROS[a]+'?',voice:'¿Dónde hay '+NUMEROS[a]+'?',target:numero(a)+'<span class="target-pips" aria-hidden="true">'+'<i></i>'.repeat(a)+'</span>',ancho:true,ver:o=>grupo(o,item)};
+      const item=pick(contables),cifras=(r,max)=>{const l=[r];for(const x of shuffle([r-1,r+1,r-2,r+2,r-3,r+3]))if(l.length<n&&x>0&&x<=max)l.push(x);return shuffle(l)};
+      const q={...base,nombre:o=>NUMEROS[o]};
+      const cuantos=r=>({...q,siempre:true,ancho:true,prompt:'¿Cuántos hay?',voice:'¿Cuántos dibujos hay? Cuéntalos.',answer:r,options:cifras(r,10),target:grupo(r,item),ver:numero,hint:'Cuenta conmigo: '+cuenta(r)+'.',bien:mayus(cuenta(r))+'. ¡Hay '+NUMEROS[r]+'!'});
+      if(nivel===4){
+        if(a<2){const x=azar(2,5),y=azar(1,a?4:2);return{...q,siempre:true,ancho:true,prompt:'¿Cuántos hay ahora?',voice:'Hay '+NUMEROS[x]+' dibujos y '+(y===1?'llega uno más':'llegan '+NUMEROS[y]+' más')+'. ¿Cuántos hay ahora?',answer:x+y,options:cifras(x+y,10),target:'<span class="mas">'+grupo(x,item)+'<b>+</b>'+grupo(y,item)+'</span>',ver:numero,hint:'Cuéntalos todos: '+cuenta(x+y)+'.',bien:mayus(NUMEROS[x])+' y '+NUMEROS[y]+' son '+NUMEROS[x+y]+'.'}}
+        if(a===2){const l=shuffle([2,3,4,5,6]).slice(0,3),mas=Math.random()<.5,r=mas?Math.max(...l):Math.min(...l);return{...q,prompt:'¿Dónde hay '+(mas?'más':'menos')+'?',voice:'¿Dónde hay '+(mas?'más':'menos')+' dibujos?',answer:r,options:l,target:grupo(r,item),ancho:true,ver:o=>grupo(o,item),hint:'Cuenta los dibujos de cada tarjeta.',bien:'¡Sí! Ahí hay '+NUMEROS[r]+'.'}}
+        const r=azar(5,10);return{...q,prompt:'Toca el número que oyes',voice:'Toca el '+NUMEROS[r]+'.',answer:r,options:cifras(r,10),target:numero(r),ver:numero,nombre:()=>'',hint:'Busca el '+NUMEROS[r]+'.',bien:'Es el '+NUMEROS[r]+'.'};
+      }
+      if(nivel===3&&i%2)return cuantos(azar(5,10));
+      return{...q,answer:a,options:opciones(pool,a,Math.min(3,n)),prompt:'¿Dónde hay '+NUMEROS[a]+'?',voice:'¿Dónde hay '+NUMEROS[a]+'?',target:numero(a)+'<span class="target-pips" aria-hidden="true">'+'<i></i>'.repeat(a)+'</span>',ancho:true,ver:o=>grupo(o,item),hint:'Cuenta conmigo: '+cuenta(a)+'.',bien:a===1?'Hay uno.':mayus(cuenta(a))+'. ¡Hay '+NUMEROS[a]+'!'};
     });
   }
   if(id==='sizes'){
-    const pool=nivel===3?['grande','mediano','pequeño']:['grande','pequeño'];
+    if(nivel>=3)return Array.from({length:POR_RONDA},(_,i)=>{
+      // Tocar los dibujos en orden. En el nivel 4 son cuatro y también al revés.
+      const item=pick([...hasta(ANIMALES,nivel),...hasta(FRUTAS,nivel)]),t=nivel===4?[1,2,3,4]:[1,2,4],baja=nivel===4&&i%2===1;
+      return{...base,tipo:'orden',siempre:true,prompt:baja?'Del más grande al más pequeño':'Del más pequeño al más grande',voice:baja?'Tócalos en orden: del más grande al más pequeño.':'Tócalos en orden: del más pequeño al más grande.',orden:baja?[...t].reverse():t,options:shuffle(t),target:'<span class="'+(baja?'baja':'')+'">'+escalera+'</span>',ancho:true,ver:o=>tamano('t'+o,item),hint:baja?'Ahora, el más grande de los que quedan.':'Ahora, el más pequeño de los que quedan.'};
+    });
+    const pool=nivel===1?['grande','pequeño']:['grande','mediano','pequeño'];
     return elegirObjetivos(pool,POR_RONDA).map(a=>{const item=pick([...hasta(ANIMALES,nivel),...hasta(FRUTAS,1)]);return{...base,prompt:'Toca el '+a,voice:'Toca el dibujo '+a+'.',answer:a,options:shuffle(pool),target:tamano(a,item),ver:o=>tamano(o,item),nombre:o=>o,hint:{grande:'Busca el más grande.',pequeño:'Busca el más pequeño.',mediano:'No es el más grande ni el más pequeño.'}[a],bien:'Es el '+a+'.'}});
   }
   if(id==='homes'){
-    const pool=Object.keys(CASAS);
-    return elegirObjetivos(pool,POR_RONDA).map(c=>{const a=CASAS[c].de,la=CASAS[c].el+' '+c;return{tipo:'casa',siempre:true,prompt:'¿Dónde vive '+con(a)+'?',voice:nivel===1?mayus(con(a))+' vive en '+la+'. ¡Llév'+(todo[a].el==='la'?'ala':'alo')+' a su casa!':'¿Dónde vive '+con(a)+'? ¡Llév'+(todo[a].el==='la'?'ala':'alo')+' a su casa!',answer:c,options:opciones(pool,c,nivel+1),target:obj(a),ver:casa,nombre:o=>o,hint:mayus(con(a))+' vive en '+la+'.',bien:mayus(con(a))+' vive en '+la+'.'}});
+    const pool=Object.keys(CASAS),vecinos=pool.map(c=>CASAS[c].de);
+    return elegirObjetivos(pool,POR_RONDA).map((c,i)=>{
+      const a=CASAS[c].de,la=CASAS[c].el+' '+c,ll='¡Llév'+(todo[a].el==='la'?'ala':'alo')+' a su casa!',vive=mayus(con(a))+' vive en '+la+'.';
+      // En el nivel 4, la mitad son al revés: de quién es esa casa.
+      if(nivel===4&&i%2)return{...base,siempre:true,prompt:'¿Quién vive aquí?',voice:'¿Quién vive en '+la+'?',answer:a,options:opciones(vecinos,a,4),target:casa(c),ver:obj,nombre:o=>o,hint:todo[a].pista?todo[a].pista+'.':'Vuela y hace miel.',bien:vive};
+      return{...base,tipo:'casa',siempre:true,prompt:'¿Dónde vive '+con(a)+'?',voice:nivel===1?vive+' '+ll:nivel===4?(todo[a].pista||'Vuela y hace miel')+'. '+ll:'¿Dónde vive '+con(a)+'? '+ll,answer:c,options:opciones(pool,c,[2,3,4,5][nivel-1]),target:obj(a),ver:casa,nombre:o=>o,hint:vive,bien:vive};
+    });
   }
-  // Parejas: dos tableros de dos parejas en el nivel 1, y uno de cuatro en los demás.
+  // Parejas: 2 + 2, cuatro mirando antes, cuatro sin mirar y seis.
   const pool=shuffle([...hasta(ANIMALES,nivel),...hasta(FRUTAS,nivel)]),tab=l=>({tipo:'parejas',prompt:'Busca las parejas',voice:'Busca dos dibujos iguales.',cartas:shuffle([...l,...l]),mirar:nivel<3});
-  return nivel===1?[tab(pool.slice(0,2)),tab(pool.slice(2,4))]:[tab(pool.slice(0,4))];
+  return nivel===1?[tab(pool.slice(0,2)),tab(pool.slice(2,4))]:[tab(pool.slice(0,nivel===4?6:4))];
 }
+const azar=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 
 /* ---------- Partida ---------- */
 const tema=()=>saved.topics[worlds[current].id];
@@ -178,12 +234,13 @@ function ponerMuestra(q){
 function renderQuestion(){
   if(scene!=='game')return;phase='question';fallos=0;const q=questions[idx];
   $('task').dataset.tipo=q.tipo||'elegir';$('question').textContent=q.prompt;
-  $('feedback').className='feedback';$('feedback').textContent={casa:'Arrástralo o toca su casa',globos:'Toca los globos',parejas:'Toca una carta'}[q.tipo]||'Toca un dibujo';
+  $('feedback').className='feedback';$('feedback').textContent={casa:'Arrástralo o toca su casa',globos:'Toca los globos',parejas:'Toca una carta',orden:'Tócalos en orden'}[q.tipo]||'Toca un dibujo';
   $('next').classList.add('hidden');$('collectStar').classList.add('hidden');$('sparkles').innerHTML='';
   $('niloBubble').textContent=roundFlowers?'¡Otra semilla!':'¡Vamos, Alba!';renderPath();
   if(q.tipo==='parejas'){$('target').className='target hidden';return parejas(q)}
   ponerMuestra(q);
   if(q.tipo==='globos')return globos(q);
+  if(q.tipo==='orden')return ordenar(q);
   $('options').className='options n'+q.options.length;$('options').style.setProperty('--cols',q.options.length);
   $('options').innerHTML=q.options.map((o,i)=>'<button class="option" data-option="'+i+'" aria-label="'+esc(mayus(q.nombre(o)))+'"><span class="option-picture">'+q.ver(o)+'</span><span class="option-text">'+esc(mayus(q.nombre(o)))+'</span></button>').join('');
   $('options').querySelectorAll('button').forEach(b=>b.onclick=()=>answer(Number(b.dataset.option),b));
@@ -197,8 +254,8 @@ function answer(i,b){
   if(scene!=='game'||phase!=='question'||b.disabled)return;const q=questions[idx];
   if(q.options[i]!==q.answer){
     b.classList.add('wrong');b.disabled=true;apuntarFallo('¡Prueba otro dibujo!','Casi. '+q.hint);
-    // Tras el primer fallo aparece la muestra; si solo queda una opción, late.
-    if(!q.siempre&&!q.muestra){q.muestra=true;ponerMuestra(q)}
+    // En los niveles 3 y 4 la muestra espera al segundo fallo.
+    if(!q.siempre&&!q.muestra&&fallos>=(q.nivel>2?2:1)){q.muestra=true;ponerMuestra(q)}
     const quedan=[...$('options').querySelectorAll('button:not(.wrong)')];if(quedan.length===1)quedan[0].classList.add('guide');
     return;
   }
@@ -225,9 +282,9 @@ function advance(){
 }
 function finishRound(){
   phase='complete';const t=tema(),antes=t.nivel;saved.rounds++;t.rounds++;
-  // Dos rondas perfectas seguidas suben un nivel. Con una o ninguna a la primera, baja.
-  if(primeras===POR_RONDA)t.racha++;else if(primeras<3)t.racha=0;
-  if(t.racha>=2&&t.nivel<3){t.nivel++;t.racha=0}else if(primeras<=1&&t.nivel>1){t.nivel--;t.racha=0}
+  // Todo a la primera: sube un nivel. Dos rondas flojas seguidas: baja uno.
+  if(primeras===POR_RONDA){t.racha=0;if(t.nivel<NIVEL_MAX)t.nivel++}
+  else if(primeras<=1){if(++t.racha>=2){t.racha=0;if(t.nivel>1)t.nivel--}}else t.racha=0;
   persist();chime('finish');const sube=t.nivel>antes;
   $('collectStar').classList.add('hidden');$('next').classList.add('hidden');
   speak(sube?'¡Bravo, Alba! ¡Has conseguido una estrella nueva! Vamos a plantar tus flores.':'¡Bravo, Alba! Has ganado cuatro flores. ¡Vamos a plantarlas!');
@@ -248,25 +305,39 @@ function arrastrar(el){
   el.onpointerup=e=>fin(e,true);el.onpointercancel=e=>fin(e,false);
 }
 
+/* ---------- Ordenar por tamaño ---------- */
+function ordenar(q){
+  let paso=0;$('options').className='options n'+q.options.length;$('options').style.setProperty('--cols',q.options.length);
+  $('options').innerHTML=q.options.map((o,i)=>'<button class="option" aria-label="Dibujo de tamaño '+o+'"><span class="option-picture">'+q.ver(o)+'</span><span class="option-text">&nbsp;</span></button>').join('');
+  $('options').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{
+    if(phase!=='question'||b.disabled)return;
+    if(q.options[i]!==q.orden[paso]){b.classList.remove('no');void b.offsetWidth;b.classList.add('no');return apuntarFallo('¡Ese todavía no!','Todavía no. '+q.hint)}
+    paso++;b.disabled=true;b.classList.add('correct');b.querySelector('.option-text').innerHTML='<span class="puesto">'+paso+'</span>';tema().tries++;
+    if(paso<q.orden.length){notas([440+paso*110]);$('feedback').className='feedback good';$('feedback').textContent='¡Bien! ¿Y ahora?';speak(NUMEROS[paso])}
+    else premiar('¡Muy bien, Alba! ¡Los has ordenado todos!');
+  });
+  speak(q.voice);
+}
+
 /* ---------- Globos ---------- */
 function globos(q){
-  const buenos=3,resto=q.colores.filter(c=>c!==q.answer),l=shuffle([...Array(buenos).fill(q.answer),...Array.from({length:q.cuantos-buenos},(_,i)=>resto[i%resto.length])]);let quedan=buenos;
-  $('options').className='options globos';$('options').style.setProperty('--cols',q.cuantos/2);
+  const buenos=q.buscar.flatMap(c=>Array(q.veces).fill(c)),l=shuffle([...buenos,...Array.from({length:q.cuantos-buenos.length},(_,i)=>q.otros[i%q.otros.length])]);let quedan=buenos.length;
+  $('options').className='options globos g'+q.cuantos;$('options').style.setProperty('--cols',q.cuantos/2);
   $('options').innerHTML=l.map((c,i)=>'<button class="globo" data-c="'+c+'" aria-label="Globo '+c+'" style="--d:-'+(i*.63).toFixed(2)+'s">'+globo(COLORES[c].hex)+'</button>').join('');
   $('options').querySelectorAll('button').forEach(b=>b.onclick=()=>{
-    if(phase!=='question'||b.disabled)return;
-    if(b.dataset.c!==q.answer){b.classList.remove('no');void b.offsetWidth;b.classList.add('no');apuntarFallo('¡Ese es '+b.dataset.c+'!','Ese es '+b.dataset.c+'. Busca el '+q.answer+'.');if(!q.muestra){q.muestra=true;ponerMuestra(q)}return}
+    if(phase!=='question'||b.disabled)return;const c=b.dataset.c;
+    if(!q.buscar.includes(c)){b.classList.remove('no');void b.offsetWidth;b.classList.add('no');apuntarFallo('¡Ese es '+c+'!','Ese es '+c+'. Busca '+q.buscar.join(' y ')+'.');if(!q.muestra&&fallos>=(q.nivel>2?2:1)){q.muestra=true;ponerMuestra(q)}return}
     b.disabled=true;b.classList.add('pum');tema().tries++;chime('pop');quedan--;
-    if(quedan){$('feedback').className='feedback good';$('feedback').textContent=quedan===1?'¡Queda uno!':'¡Quedan '+NUMEROS[quedan]+'!';speak(q.answer)}
-    else premiar('¡Pum! ¡Muy bien, Alba! Has explotado los globos de color '+q.answer+'.');
+    if(quedan){$('feedback').className='feedback good';$('feedback').textContent=quedan===1?'¡Queda uno!':'¡Quedan '+NUMEROS[quedan]+'!';speak(c)}
+    else premiar('¡Pum! ¡Muy bien, Alba! Has explotado los globos de color '+q.buscar.join(' y ')+'.');
   });
   speak(q.voice);
 }
 
 /* ---------- Parejas ---------- */
 function parejas(q){
-  const tablero=idx;let abiertas=[],quieto=true,hechas=0,errores=0;const vivo=()=>scene==='game'&&phase==='question'&&idx===tablero&&$('options').contains(cartas[0]);
-  $('options').className='options cartas c'+q.cartas.length;$('options').style.setProperty('--cols',q.cartas.length/2);
+  const tablero=idx,total=q.cartas.length/2,flores=questions.length>1?2:POR_RONDA;let abiertas=[],quieto=true,hechas=0,errores=0;const vivo=()=>scene==='game'&&phase==='question'&&idx===tablero&&$('options').contains(cartas[0]);
+  $('options').className='options cartas c'+q.cartas.length;$('options').style.setProperty('--cols',total===6?4:total);
   $('options').innerHTML=q.cartas.map((c,i)=>'<button class="carta'+(q.mirar?' vista':'')+'" data-c="'+esc(c)+'" aria-label="Carta '+(i+1)+'"><span class="cara">'+obj(c)+'</span><span class="dorso">'+flor(8,false)+'</span></button>').join('');
   const cartas=[...$('options').querySelectorAll('button')];
   if(q.mirar){$('feedback').textContent='¡Míralas bien!';speak('Mira bien dónde están. Luego busca dos iguales.');setTimeout(()=>{if(vivo()){cartas.forEach(c=>c.classList.remove('vista'));$('feedback').textContent='Toca una carta';quieto=false}},q.cartas.length>4?4500:3200)}
@@ -279,8 +350,10 @@ function parejas(q){
     if(x.dataset.c===y.dataset.c){
       x.classList.add('hecha');y.classList.add('hecha');hechas++;
       // Equivocarse es parte del juego: se permite un error por pareja antes de contarlo.
-      sumarFlor(errores<=1);errores=0;$('feedback').className='feedback good';$('feedback').textContent='¡Una pareja!';speak('¡Muy bien! Dos '+(todo[x.dataset.c].el==='las'?x.dataset.c:plural(x.dataset.c))+'.');
-      if(hechas===q.cartas.length/2){phase='reward';$('next').classList.remove('hidden');$('next').textContent=roundFlowers>=POR_RONDA?'¡Terminar! 🌼':'¡Más cartas! ★';clearTimer();timer=setTimeout(advance,5200)}
+      // Con seis parejas hay cuatro flores: algunas parejas suman flor y otras no.
+      const gana=Math.floor(hechas*flores/total)>Math.floor((hechas-1)*flores/total);
+      if(gana){sumarFlor(errores<=total/2-1);errores=0}else chime('correct');$('feedback').className='feedback good';$('feedback').textContent='¡Una pareja!';speak('¡Muy bien! Dos '+(todo[x.dataset.c].el==='las'?x.dataset.c:plural(x.dataset.c))+'.');
+      if(hechas===total){phase='reward';$('next').classList.remove('hidden');$('next').textContent=roundFlowers>=POR_RONDA?'¡Terminar! 🌼':'¡Más cartas! ★';clearTimer();timer=setTimeout(advance,5200)}
     }else{
       errores++;quieto=true;speak(b.dataset.c);$('feedback').className='feedback hint';$('feedback').textContent='No son iguales. ¡Otra vez!';
       setTimeout(()=>{if(vivo()){[x,y].forEach((c,i)=>{c.classList.remove('vista');c.setAttribute('aria-label','Carta '+(cartas.indexOf(c)+1))});quieto=false}},1500);
