@@ -8,3 +8,57 @@
 .shape-visual{position:relative}.shape-visual .mark{display:block;width:85%;height:85%;max-width:95px;max-height:95px;aspect-ratio:1;background:radial-gradient(circle at 30% 20%,#ffffffa6 0%,transparent 34%),var(--fill,#7ac8e9);box-shadow:inset -6px -9px 10px #22496320,0 6px 0 #34667530}.mark.circle{border-radius:50%}.mark.square{border-radius:12%}.mark.triangle{clip-path:polygon(50% 1%,99% 97%,1% 97%);border-radius:8px;filter:drop-shadow(0 5px 2px #31554a66)}.mark.star{clip-path:polygon(50% 0%,65% 32%,100% 37%,74% 62%,81% 100%,50% 83%,19% 100%,26% 62%,0% 37%,35% 32%);filter:drop-shadow(0 5px 2px #31554a66)}.map-shapes{display:flex;align-items:center;justify-content:center;gap:4px;width:95%;height:89%}.map-shapes .shape-visual{width:29%;height:80%}.map-shapes .mark{max-width:88px;max-height:88px}.map-counts{display:flex;align-items:center;justify-content:center;font-size:clamp(2rem,7vw,5.1rem);font-weight:1000;gap:7px}.map-counts i{font-style:normal;text-shadow:0 4px 0 #a88a403b}.map-counts i:nth-child(1){color:#e77b76}.map-counts i:nth-child(2){color:#4b98e2}.map-counts i:nth-child(3){color:#68a75d}.map-size{height:100%;width:100%;display:flex;align-items:end;justify-content:center;gap:7px}.map-size .object:first-child{width:43%;height:90%}.map-size .object:last-child{width:31%;height:60%}.stage-hero img,.nilo-main{display:block}.questionTag{display:none}
 .option-picture .object{height:100%;width:auto;aspect-ratio:1;max-width:100%}.size-visual .object{height:85%;width:auto;aspect-ratio:1;max-width:85%}.size-visual.small-size .object{height:47%;width:auto;max-width:47%}.map-size .object:first-child{width:auto;height:90%;aspect-ratio:1;max-width:49%}.map-size .object:last-child{width:auto;height:58%;aspect-ratio:1;max-width:34%}.sample .size-visual .object{height:100%;max-width:100%}.sample .size-visual.small-size .object{height:52%;max-width:52%}
 .option-picture .count-visual .object{width:31%;height:auto;aspect-ratio:1;max-width:31%}.option-picture .count-visual[data-n="1"] .object{width:66%;max-width:66%}.option-picture .count-visual[data-n="2"] .object{width:46%;max-width:46%}.option-picture .shape-visual{width:auto;height:100%;aspect-ratio:1;max-width:90%}.map-shapes .mark{height:auto;aspect-ratio:1}.option-picture .count-visual{flex-wrap:nowrap;gap:2px}.map-size .object{flex-shrink:1}.task-head h2:first-letter{text-transform:uppercase}
+
+/* ===== Versión 2 ===== */
+.dib{display:block;width:100%;height:100%;overflow:visible}
+.sample .object,.option-picture .object{height:100%;width:auto;aspect-ratio:1;max-width:100%}
+.numeral{font-size:clamp(2.6rem,8vw,5rem);font-weight:1000;line-height:1;color:#e08a1f;text-shadow:0 3px 0 #c5922740}
+.target.ancho .sample{width:auto;max-width:100%;gap:16px}.target.ancho .numeral{font-size:clamp(2.2rem,6vw,4rem)}
+.grupo{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;align-items:center;justify-items:center;height:100%;aspect-ratio:3/2;max-width:100%}
+.option-picture .grupo .object,.sample .grupo .object{width:94%;height:auto;max-width:none}
+.tam{display:grid;place-items:center;height:100%;width:100%}.tam .object{height:100%!important}.tam-mediano .object{height:64%!important}.tam-pequeño .object{height:38%!important}
+.oreja{position:relative;display:grid;place-items:center;height:100%;aspect-ratio:1;border-radius:50%;background:#d5f2ee;border:4px solid #fff;box-shadow:0 5px 0 #8ecbc4;font-size:clamp(1.7rem,5vw,3rem)}
+.oreja i{position:absolute;inset:-4px;border:3px solid #6dc2b8;border-radius:50%;opacity:0;animation:onda 2.4s ease-out infinite}.oreja i:nth-of-type(2){animation-delay:.8s}.oreja i:nth-of-type(3){animation-delay:1.6s}
+@keyframes onda{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.55);opacity:0}}
+.options.n3 .option-text{font-size:clamp(.75rem,1.5vw,1.05rem)}
+/* Mapa */
+.map-card{min-height:184px}.map-level{position:absolute;right:9px;top:8px;padding:4px 8px;border-radius:12px;background:#fff8d9;color:#e09a12;font-size:1rem;line-height:1.1;box-shadow:0 3px 0 #956f4044}.map-level i{font-style:normal;color:#d9d2b4}
+.trio{display:flex;align-items:center;justify-content:center;gap:6px;width:94%;height:88%}.trio>*{flex:0 1 31%;min-width:0;height:100%;display:grid;place-items:center}.map-card .trio .object{width:100%;height:auto;aspect-ratio:1}.trio .tam-grande{flex-basis:48%}.trio .tam-pequeño{flex-basis:24%}.map-card .trio .tam .object{height:auto!important}
+.mini-carta{background:#fff;border-radius:14px;padding:6px;box-shadow:0 4px 0 #c79cc0;flex-basis:36%!important;height:80%!important}.mini-carta:first-child{transform:rotate(-7deg)}.mini-carta:last-child{transform:rotate(6deg)}
+/* ¿Dónde vive? */
+.arrastrable{touch-action:none;cursor:grab;z-index:6;transition:transform .25s;border-radius:24px;background:#fff8;box-shadow:0 0 0 5px #ffe28a}.arrastrable.cogido{transition:none;cursor:grabbing;box-shadow:none;background:none;filter:drop-shadow(0 12px 8px #17384a55)}.arrastrable.en-casa{visibility:hidden}
+.option.encima{border-color:#ffc83d;background:#fff6cf;transform:scale(1.04)}
+.vecino{position:absolute;right:4%;bottom:-6%;width:52%;height:62%;display:grid;place-items:center;animation:bloom .5s}
+.options.n4 .option{height:clamp(96px,13vw,150px);padding-inline:3px}.options.n4 .option-text{font-size:.82rem}
+/* Globos */
+.globos{gap:6px}.globo{background:none;padding:0;height:clamp(84px,13vw,138px);animation:flota 3.2s ease-in-out infinite;animation-delay:var(--d)}.globo.no{animation:niega .45s}.globo.pum{animation:pum .3s ease-out forwards;pointer-events:none}
+@keyframes flota{50%{transform:translateY(-9px) rotate(2deg)}}@keyframes niega{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}@keyframes pum{60%{transform:scale(1.5);opacity:.6}100%{transform:scale(1.7);opacity:0}}
+/* Parejas */
+.cartas{gap:12px}.carta{position:relative;height:clamp(104px,17vw,178px);padding:0;border-radius:20px;background:#fff;box-shadow:0 6px 0 #c5b4dd;border:3px solid #e6dcf5;overflow:hidden}
+.cara,.dorso{position:absolute;inset:0;display:grid;place-items:center;padding:8%;transition:opacity .2s,transform .25s}.cara .object{height:100%;width:auto;aspect-ratio:1;max-width:100%;max-height:100%}.cara{opacity:0;transform:scale(.7)}.dorso{background:linear-gradient(150deg,#b99aec,#8a6fd0);padding:20%}.vista .cara{opacity:1;transform:none}.vista .dorso{opacity:0}.carta.hecha{border-color:#7ed782;background:#e0ffd9;box-shadow:0 6px 0 #77c578}
+/* Pasos y premios */
+.step.bloom span{display:block;width:60%;height:auto;aspect-ratio:1}
+.modal-flowers{display:flex;justify-content:center;gap:6px}.modal-flowers .dib{width:21%;height:auto;aspect-ratio:1}
+.reward-note.sube{background:#fff0b8;color:#9a6410;font-size:1.5rem}
+/* Jardín */
+#garden{display:flex;flex-direction:column;overflow:hidden}#garden .screen-header{width:100%;margin-bottom:12px;flex:none}
+.garden-count{font-size:1.3rem;background:#fff6d5;border-radius:18px;padding:8px 14px;white-space:nowrap}
+.garden-scene{position:relative;flex:1;min-height:0;width:100%;max-width:1200px;margin:0 auto;border:5px solid #fffdf0;border-radius:30px;overflow:hidden;background:linear-gradient(0deg,#4f9f4acc 0,#6fb95a66 38%,transparent 55%),url(assets/jardin.webp) center 80%/cover;box-shadow:0 7px 0 #9dbd8b}
+.planta{position:absolute;padding:0;background:none;transform-origin:50% 100%;animation:mece 5s ease-in-out infinite}.planta .dib{height:auto;aspect-ratio:1;filter:drop-shadow(0 3px 2px #1c3f2a55)}
+.planta.nueva{animation:crece .7s cubic-bezier(.2,1.5,.5,1) both;animation-delay:var(--retraso)}.planta.baila{animation:baila .7s}
+@keyframes mece{50%{transform:rotate(2.5deg)}}@keyframes crece{from{transform:scale(0)}to{transform:scale(1)}}@keyframes baila{20%{transform:scale(1.18) rotate(-9deg)}50%{transform:scale(1.1) rotate(9deg)}80%{transform:rotate(-4deg)}}
+.mariposa{position:absolute;width:clamp(26px,5%,52px);animation:vuela 9s ease-in-out infinite;pointer-events:none;z-index:6}@keyframes vuela{25%{transform:translate(60px,-18px) rotate(12deg)}50%{transform:translate(110px,22px)}75%{transform:translate(40px,34px) rotate(-12deg)}}
+.garden-footer{flex:none;display:flex;align-items:center;justify-content:center;gap:16px;padding:16px 0 4px}#gardenPage:empty{display:none}
+/* Zona de adultos */
+.mantener{position:relative;overflow:hidden;touch-action:none}.mantener:after{content:"";position:absolute;inset:0;background:#ffd95a99;transform:scaleX(0);transform-origin:0 50%}.mantener.cargando:after{transform:scaleX(1);transition:transform 2s linear!important}
+.aviso{position:absolute;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:12;width:max-content;max-width:90vw;padding:12px 20px;border-radius:22px;background:#1f4f4bf2;color:#fff;text-align:center;font-size:1rem}
+.parent-name{display:flex;align-items:center;gap:10px}.parent-name small{display:block;color:#6b8a7c;font-size:.85rem}.mini-flor{width:34px;height:34px;flex:none}
+.niveles{display:flex;gap:5px;flex:none}.niveles button{width:44px;height:44px;border-radius:13px;background:#e8f1e2;color:#4b7460;font-weight:900}.niveles .on{background:#2f8a68;color:#fff}
+@media(orientation:portrait){.map-card{min-height:clamp(132px,31vw,220px)}.globo{height:clamp(80px,22vw,140px)}.carta{height:clamp(92px,25vw,170px)}.options.n4{--cols:2!important}.options.n4 .option{height:clamp(84px,22vw,140px)}.planta{width:calc(var(--w,0%) + 11%)!important}}
+@media(max-height:500px) and (orientation:landscape){.map-card{min-height:124px}.globo{height:74px}.carta{height:84px}.options.n4 .option{height:96px}.cartas{gap:7px}#garden .screen-header{margin-bottom:6px}.garden-footer{padding:8px 0 0}.garden-footer .primary{min-height:40px;padding:6px 20px}.garden-count{font-size:1rem}.planta .dib{max-height:80px}.modal-flowers .dib{width:14%}.oreja{font-size:1.4rem;border-width:3px}.aviso{bottom:20px}}
+/* Cartas siempre cuadradas, para que el dibujo quepa entero */
+.carta{height:auto;aspect-ratio:1;width:100%}.cartas.c4{max-width:330px}.cartas.c8{max-width:500px}
+.map-level{position:static;margin:-6px 0 10px;background:none;box-shadow:none;padding:0}.map-level i{color:#00000026}.map-card .map-title{padding-bottom:2px}
+.trio .tam-grande{flex-basis:32%}.trio .tam-pequeño{flex-basis:17%}
+@media(orientation:portrait){.planta{width:15%!important}}
+@media(max-height:500px) and (orientation:landscape){.cartas.c4{max-width:196px}.cartas.c8{max-width:380px}.planta{max-width:60px}.swatch{width:56px;height:56px}.map-card{min-height:138px}}

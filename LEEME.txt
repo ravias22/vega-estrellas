@@ -1,19 +1,23 @@
-ALBA Y EL JARDÍN MÁGICO
-Versión web autónoma para GitHub Pages
+ALBA Y EL JARDÍN MÁGICO · versión 2
+Juego web para 3 años, sin servidor, instalación ni dependencias.
+Se publica con GitHub Pages en la carpeta /alba/ de la rama main.
 
-1. Descomprime este archivo ZIP.
-2. Sube index.html, style.css, game.js, la carpeta assets y .nojekyll
-   a la raíz del repositorio de GitHub.
-3. En Settings > Pages, elige Deploy from a branch, main y / (root).
-4. Abre la dirección de GitHub Pages que se muestra una vez publicado.
+ARCHIVOS
+  index.html   Estructura de las pantallas
+  style.css    Aspecto
+  datos.js     Contenido: aquí se añaden animales, frutas o colores
+  dibujos.js   Imágenes dibujadas por código (casas, flores, globos)
+  game.js      Guardado, voz, pantallas y reglas
+  assets/      Ilustraciones
 
-No necesita servidor, instalación, cuenta de ChatGPT ni dependencias.
-Desarrollado para niñas y niños de 3 años, con instrucciones narradas,
-dibujos grandes y seis actividades independientes.
-Permite seleccionar dos o tres opciones desde la sección Para familias.
+PARA PROBARLO EN TU ORDENADOR
+  Abre una terminal en esta carpeta, ejecuta:  python -m http.server 8000
+  y entra en http://localhost:8000
 
-El progreso se guarda localmente en cada navegador. La voz en español
-depende de que el dispositivo disponga de una voz compatible.
+AL PUBLICAR UN CAMBIO
+  Sube el número de ?v=2 en index.html, para que los navegadores
+  no sigan usando los archivos antiguos.
 
-En GitHub Pages público se verá el nombre de pila Alba, pero no se
-envían datos de progreso ni respuestas a ningún servidor.
+El progreso se guarda solo en cada navegador. La voz depende de que el
+dispositivo tenga una en español; si no la hay, se enseña siempre el
+dibujo de muestra. La web es pública y muestra el nombre de pila Alba.
