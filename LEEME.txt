@@ -1,4 +1,4 @@
-VEGA Y EL REINO DE LAS ESTRELLAS · versión 2
+VEGA Y EL REINO DE LAS ESTRELLAS · versión 3
 Juego web sin servidor, instalación ni dependencias.
 Se publica con GitHub Pages desde la rama main, carpeta / (root).
 
@@ -11,12 +11,15 @@ ARCHIVOS
   game.js        Menús, guardado, reglas y movimiento
   assets/        Ilustraciones
 
+LA CARPETA alba/ ES OTRO JUEGO
+  Alba y el Jardín Mágico, con su propia página en /alba/.
+
 PARA PROBARLO EN TU ORDENADOR
   Abre una terminal en esta carpeta, ejecuta:  python -m http.server 8000
   y entra en http://localhost:8000
 
 AL PUBLICAR UN CAMBIO
-  Sube el número de ?v=2 en index.html, para que los navegadores
+  Sube el número de ?v=3 en index.html, para que los navegadores
   no sigan usando los archivos antiguos.
 
 El progreso se guarda solo en cada navegador. La voz en español depende

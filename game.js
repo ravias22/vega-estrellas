@@ -168,37 +168,115 @@ $('pause').onclick=pauseGame;
 let pregunta=null,resuelta=false,fallos=0,espera=false;
 function gateChallenge(idx){
   gameState='question';resuelta=false;fallos=0;espera=false;player.vx=0;sound('gate');
-  const q=pregunta=elegirPregunta(level,nivelDe(level),saved.repaso,usadas,saved.unlocked);usadas.add(q.clave);
+  const q=pregunta=elegirPregunta(level,nivelDe(level),saved.repaso,usadas,saved.unlocked,idx%2===1||level===5&&idx===4);usadas.add(q.clave);
+  if(q.tipo)return retoDePiezas(idx,q);
   const visual=q.count?q.visual.split(' ').map(v=>'<span class="emoji">'+escapeHtml(v)+'</span>').join(''):escapeHtml(q.visual);
   const talla=q.visual.length>44?'frase larga':q.visual.length>16&&!q.count?'frase':'';
-  openModal('<div class="modal-head"><span class="lesson-tag">'+(q.repaso?'↻ Repaso':'◆ '+escapeHtml(worlds[q.isla].topic))+'</span><span class="lesson-count">Reto '+(idx+1)+' de '+nivel.portales.length+' · <span class="level-dots" aria-label="Nivel '+q.n+' de 3">'+'★'.repeat(q.n)+'☆'.repeat(3-q.n)+'</span></span></div><h2 id="modalTitle">'+escapeHtml(q.prompt)+'</h2><div class="big-visual '+(q.word?'word ':'')+talla+(q.count&&q.visual.length>30?' muchos':'')+'">'+visual+'</div><button class="speak" id="speakQuestion" aria-label="Escuchar la pregunta">🔊 Escuchar</button><div class="answer-grid">'+q.options.map((o,i)=>'<button class="answer '+(o.length>9?'long':'')+'" data-answer="'+i+'">'+escapeHtml(o)+'</button>').join('')+'</div><div class="question-feedback" id="feedback" aria-live="polite">A la primera ganas 5 estrellas. ¡Piénsalo bien!</div><button class="primary continue hidden" id="continueGame">¡Genial! Seguir jugando</button>',()=>{
-    $('speakQuestion').onclick=()=>{if(!saved.sound){saved.sound=true;persist()}speak(q.say)};
+  openModal(cabecera(idx,q)+'<div class="big-visual '+(q.word?'word ':'')+talla+(q.count&&q.visual.length>30?' muchos':'')+'">'+visual+'</div><button class="speak" id="speakQuestion" aria-label="Escuchar la pregunta">🔊 Escuchar</button><div class="answer-grid">'+q.options.map((o,i)=>'<button class="answer '+(o.length>9?'long':'')+'" data-answer="'+i+'">'+escapeHtml(o)+'</button>').join('')+'</div><div class="question-feedback" id="feedback" aria-live="polite">A la primera ganas 5 estrellas. ¡Piénsalo bien!</div><button class="primary continue hidden" id="continueGame">¡Genial! Seguir jugando</button>',()=>{
+    $('speakQuestion').onclick=()=>escuchar(q);
     $('modalCard').querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>answerQuestion(Number(b.dataset.answer),b));
     $('continueGame').onclick=()=>abrirPortal(idx);
   });
   speak(q.say);
 }
-function answerQuestion(index,button){
-  if(resuelta||espera||button.disabled)return;
-  const q=pregunta,stats=saved.attempts[q.isla];stats.total++;
-  if(!fallos)stats.preguntas++;
-  if(q.options[index]===q.answer){
+const cabecera=(idx,q)=>'<div class="modal-head"><span class="lesson-tag">'+(q.repaso?'↻ Repaso':'◆ '+escapeHtml(worlds[q.isla].topic))+'</span><span class="lesson-count">Reto '+(idx+1)+' de '+nivel.portales.length+' · <span class="level-dots" aria-label="Nivel '+q.n+' de 3">'+'★'.repeat(q.n)+'☆'.repeat(3-q.n)+'</span></span></div><h2 id="modalTitle">'+escapeHtml(q.prompt)+'</h2>';
+function escuchar(q){if(!saved.sound){saved.sound=true;persist()}speak(q.say)}
+// Cada intento pasa por aquí, sea de elegir o de piezas: estrellas, nivel y repaso.
+function anotarIntento(bien,ayuda){
+  const q=pregunta,stats=saved.attempts[q.isla];stats.total++;if(!fallos)stats.preguntas++;
+  if(bien){
     resuelta=true;stats.correct++;
     // Dos aciertos seguidos a la primera suben un nivel; un fallo baja medio.
     if(!fallos){stats.primera++;primeras++;saved.destreza[q.isla]=Math.min(3,saved.destreza[q.isla]+.5);saved.repaso=saved.repaso.filter(c=>c!==q.clave)}
     const premio=[5,3][fallos]||1;
-    button.classList.add('correct');$('modalCard').querySelectorAll('.answer').forEach(b=>b.disabled=true);
     $('feedback').className='question-feedback good';$('feedback').textContent=(fallos?'¡Bien, Vega! ':'¡A la primera, Vega! ')+'+'+premio+(premio>1?' estrellas':' estrella');
     $('continueGame').classList.remove('hidden');$('continueGame').focus({preventScroll:true});$('continueGame').scrollIntoView({block:'nearest'});
     score+=premio;sound('correct');speak(fallos?'¡Muy bien, Vega!':'¡A la primera! ¡Muy bien, Vega!');
   }else{
     if(!fallos){saved.destreza[q.isla]=Math.max(1,saved.destreza[q.isla]-.5);if(!saved.repaso.includes(q.clave))saved.repaso=[...saved.repaso,q.clave].slice(-20)}
-    fallos++;button.classList.add('wrong');button.disabled=true;
-    $('feedback').className='question-feedback hint';$('feedback').textContent='💡 '+q.help;sound('wrong');speak(q.help);
-    // Una pausa corta para leer la pista, en vez de probar botones al azar.
-    espera=true;$('modalCard').classList.add('esperando');setTimeout(()=>{espera=false;$('modalCard').classList.remove('esperando')},1500);
+    fallos++;$('feedback').className='question-feedback hint';$('feedback').textContent='💡 '+ayuda;sound('wrong');speak(ayuda);
+    // Una pausa corta para leer la pista, en vez de probar al azar.
+    espera=true;const carta=$('modalCard');carta.classList.add('esperando');setTimeout(()=>{espera=false;carta.classList.remove('esperando')},1500);
   }
   persist();
+}
+function answerQuestion(index,button){
+  if(resuelta||espera||button.disabled)return;
+  const bien=pregunta.options[index]===pregunta.answer;
+  button.classList.add(bien?'correct':'wrong');button.disabled=true;
+  if(bien)$('modalCard').querySelectorAll('.answer').forEach(b=>b.disabled=true);
+  anotarIntento(bien,pregunta.help);
+}
+
+/* ---------- Retos de piezas: ordenar y juntar ----------
+   Cada pieza es un botón. Se puede arrastrar, tocar o usar con el teclado. */
+function retoDePiezas(idx,q){
+  const ordenar=q.tipo==='ordenar',suma=q.tipo==='juntar';
+  const valor=v=>suma?v+(q.euros?' €':''):v;
+  const clase=v=>'pieza'+(suma?q.euros?(v>2?' billete':' moneda')+' e'+v:' cristal':!q.pegado&&isNaN(v)?' palabra':'');
+  openModal(cabecera(idx,q)+'<div class="reto-fila">'+(q.visual?'<div class="big-visual mini">'+escapeHtml(q.visual)+'</div>':'')+'<button class="speak" id="speakQuestion" aria-label="Escuchar la pregunta">🔊 Escuchar</button></div>'+
+    (ordenar?'<div class="huecos'+(q.pegado?' pegado':'')+'" id="destino" aria-label="Tu respuesta">'+q.solucion.map(()=>'<span class="hueco"></span>').join('')+'</div>'
+            :'<div class="bandeja'+(q.euros?'':' cueva')+'" id="destino" aria-label="Lo que has juntado"><span class="bandeja-pista">'+(q.euros?'Pon aquí el dinero':'Pon aquí los cristales')+'</span></div>'+(q.n===1?'<div class="suma" id="suma" aria-live="polite">Llevas 0</div>':''))+
+    '<div class="piezas" id="piezas" aria-label="Piezas">'+q.piezas.map((v,i)=>'<button class="'+clase(v)+'" data-i="'+i+'" data-v="'+escapeHtml(v)+'">'+escapeHtml(valor(v))+'</button>').join('')+'</div>'+
+    '<div class="question-feedback" id="feedback" aria-live="polite">Arrastra o toca las piezas. A la primera ganas 5 estrellas.</div><button class="primary continue" id="comprobar" disabled>Comprobar</button><button class="primary continue hidden" id="continueGame">¡Genial! Seguir jugando</button>',()=>{
+    const destino=$('destino'),banco=$('piezas'),huecos=[...destino.querySelectorAll('.hueco')],todas=[...banco.children];
+    const puestas=()=>todas.filter(p=>p.parentNode!==banco),total=()=>puestas().reduce((a,p)=>a+Number(p.dataset.v),0);
+    const alBanco=p=>{banco.insertBefore(p,[...banco.children].find(o=>Number(o.dataset.i)>Number(p.dataset.i))||null)};
+    let tocada=-999;const bloqueada=p=>resuelta||espera||p.classList.contains('fija');
+    const refrescar=()=>{
+      $('comprobar').disabled=ordenar?huecos.some(h=>!h.firstChild):!puestas().length;
+      huecos.forEach(h=>h.classList.toggle('lleno',!!h.firstChild));
+      if(suma){destino.classList.toggle('con',!!puestas().length);if($('suma'))$('suma').textContent='Llevas '+valor(String(total()))}
+    };
+    // lugar: un hueco concreto, la bandeja, el banco, o nada si solo se ha tocado
+    const mover=(p,lugar)=>{
+      if(bloqueada(p))return;const foco=document.activeElement===p,origen=p.parentNode;
+      if(lugar===undefined)lugar=origen!==banco?banco:ordenar?huecos.find(h=>!h.firstChild):destino;
+      if(!lugar)return;
+      if(lugar===banco)alBanco(p);
+      else{
+        const otra=ordenar&&lugar.firstChild;
+        if(otra&&otra!==p){if(otra.classList.contains('fija'))return;if(origen===banco)alBanco(otra);else origen.appendChild(otra)}
+        lugar.appendChild(p);
+      }
+      if(foco)p.focus({preventScroll:true});sound('click');refrescar();
+    };
+    for(const p of todas){
+      let ini=null,arrastra=false;
+      const fin=(e,vale)=>{
+        if(!ini||e.pointerId!==ini.id)return;const movia=arrastra;ini=null;arrastra=false;p.classList.remove('arrastrando');p.style.transform='';tocada=performance.now();
+        if(!vale)return;if(!movia)return mover(p);
+        p.style.pointerEvents='none';const el=document.elementFromPoint(e.clientX,e.clientY);p.style.pointerEvents='';
+        let sitio=banco;const caja=destino.getBoundingClientRect();
+        // Se acepta soltar cerca: para manos pequeñas vale el hueco más próximo.
+        if(e.clientY>caja.top-30&&e.clientY<caja.bottom+22&&!(el&&banco.contains(el)))
+          sitio=suma?destino:huecos.reduce((m,h)=>{const r=h.getBoundingClientRect(),d=Math.hypot(r.left+r.width/2-e.clientX,r.top+r.height/2-e.clientY);return d<m.d?{h,d}:m},{d:Infinity}).h;
+        if(sitio!==p.parentNode)mover(p,sitio);
+      };
+      p.addEventListener('pointerdown',e=>{if(bloqueada(p)||e.button>0)return;ini={x:e.clientX,y:e.clientY,id:e.pointerId};try{p.setPointerCapture(e.pointerId)}catch{}});
+      p.addEventListener('pointermove',e=>{if(!ini||e.pointerId!==ini.id)return;const dx=e.clientX-ini.x,dy=e.clientY-ini.y;if(!arrastra&&Math.hypot(dx,dy)>9){arrastra=true;p.classList.add('arrastrando')}if(arrastra)p.style.transform='translate('+dx+'px,'+dy+'px) scale(1.08)'});
+      p.addEventListener('pointerup',e=>fin(e,true));p.addEventListener('pointercancel',e=>fin(e,false));
+      // Sin esto, el móvil repite el toque sobre la pieza que ocupa el sitio de la anterior.
+      p.addEventListener('touchend',e=>e.preventDefault());
+      p.addEventListener('click',()=>{if(performance.now()-tocada>400)mover(p)}); // teclado y lectores de pantalla
+    }
+    $('comprobar').onclick=()=>{
+      if(resuelta||espera)return;let bien,ayuda=q.help;
+      if(ordenar){
+        const aciertos=huecos.map((h,i)=>h.firstChild&&h.firstChild.dataset.v===q.solucion[i]);bien=aciertos.every(Boolean);
+        // Lo que está en su sitio se queda; el resto vuelve abajo.
+        huecos.forEach((h,i)=>{if(aciertos[i])h.firstChild.classList.add('fija');else if(h.firstChild)alBanco(h.firstChild)});
+      }else{
+        const t=total(),d=q.total-t;bien=!d;
+        if(!bien)ayuda='Tienes '+valor(String(t))+'. '+(d>0?(d===1?'Falta ':'Faltan '):(d===-1?'Sobra ':'Sobran '))+valor(String(Math.abs(d)))+'.';
+        else puestas().forEach(p=>p.classList.add('fija'));
+      }
+      refrescar();if(bien){destino.classList.add('bien');$('comprobar').classList.add('hidden');banco.classList.add('hidden')}
+      anotarIntento(bien,ayuda);
+    };
+    $('speakQuestion').onclick=()=>escuchar(q);$('continueGame').onclick=()=>abrirPortal(idx);refrescar();
+  });
+  speak(q.say);
 }
 function abrirPortal(idx){
   if(!resuelta||gameState!=='question')return;closeModal();

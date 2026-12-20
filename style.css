@@ -32,3 +32,26 @@
 /* Los avisos van abajo, entre los botones, para no tapar a Nilo. */
 .toast{bottom:calc(26px + env(safe-area-inset-bottom));font-size:.95rem}
 @media(max-width:700px) and (orientation:portrait){.toast{bottom:calc(120px + env(safe-area-inset-bottom))}}
+
+/* ===== Versión 3: retos de piezas ===== */
+.reto-fila{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;margin:8px 0}.reto-fila .speak{margin:0}
+.big-visual.mini{margin:0;min-height:0;font-size:clamp(2rem,7vw,3.1rem);flex-wrap:nowrap;white-space:nowrap}
+.huecos,.piezas{display:flex;flex-wrap:wrap;justify-content:center;gap:9px}.huecos{padding:10px 0}.huecos.pegado{gap:5px}
+.hueco{display:grid;place-items:center;min-width:58px;height:58px;border:3px dashed #a9c9bb;border-radius:16px;background:#eef7f1}.hueco.lleno{border-color:transparent;background:none}
+.piezas{min-height:78px;align-items:center;padding:10px;border-radius:20px;background:#dcebe4}
+.pieza{min-width:56px;height:56px;padding:0 13px;border-radius:15px;background:#fff;border:2px solid #d3e4da;box-shadow:0 4px 0 #b3cfc1;color:#21464d;font-size:1.65rem;font-weight:900;line-height:1;touch-action:none;cursor:grab}
+.pieza.palabra,.hueco .pieza.palabra{font-size:1.2rem}
+.pieza.arrastrando{position:relative;z-index:5;cursor:grabbing;box-shadow:0 12px 20px #17384a55}
+.pieza.fija{background:#d6f7ce;border-color:#7fd38d;box-shadow:0 4px 0 #7abe76;color:#167849;cursor:default}
+.esperando .pieza:not(.fija){opacity:.55}
+.bandeja{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:9px;min-height:84px;margin:8px 0;padding:10px;border-radius:20px;background:#b98350;border:4px solid #8d5c32}.bandeja.cueva{background:#5a4a8a;border-color:#3f3268}
+.bandeja-pista{color:#fff;font-size:.95rem}.bandeja.con .bandeja-pista{display:none}.bandeja.bien{border-color:#7fd38d;box-shadow:0 0 0 4px #7fd38d66}
+.suma{font-size:1.1rem;color:#357b68;margin-bottom:8px}
+.pieza.moneda{width:62px;height:62px;padding:0;border-radius:50%;font-size:1.15rem;color:#4b3a12}
+.pieza.e1{background:radial-gradient(circle,#e9ecef 0 56%,#e0b144 58%);border-color:#c8982f;box-shadow:0 4px 0 #9b7220}
+.pieza.e2{background:radial-gradient(circle,#ecc45e 0 56%,#dfe3e6 58%);border-color:#b4bcc2;box-shadow:0 4px 0 #8b949b}
+.pieza.billete{width:92px;height:54px;border-radius:9px;font-size:1.3rem}.pieza.e5{background:#cfd8cf;border-color:#93a596;box-shadow:0 4px 0 #7d8f80}.pieza.e10{background:#f3b5a6;border-color:#cf7c69;box-shadow:0 4px 0 #b1614f}.pieza.e20{background:#a9cdf0;border-color:#6a9bca;box-shadow:0 4px 0 #4f80b0}
+.pieza.cristal{background:linear-gradient(150deg,#ffe0f5,#d58be8);border-color:#b061c9;box-shadow:0 4px 0 #8a43a3;color:#4a1a5c;border-radius:18px 8px 18px 8px}
+.bandeja .pieza.fija{outline:3px solid #7fe08f}
+.continue:disabled{filter:grayscale(1);opacity:.5}
+@media(max-height:500px) and (orientation:landscape){.reto-fila{margin:2px 0}.big-visual.mini{font-size:1.9rem}.huecos{padding:5px 0}.hueco{height:46px;min-width:46px}.pieza{height:44px;min-width:44px;font-size:1.35rem}.piezas{min-height:58px;padding:7px}.bandeja{min-height:60px;margin:4px 0;padding:5px}.pieza.moneda{width:48px;height:48px;font-size:1rem}.pieza.billete{width:76px;height:44px}.suma{margin-bottom:4px;font-size:.95rem}}
