@@ -1,16 +1,24 @@
-VEGA Y EL REINO DE LAS ESTRELLAS
-Versión web autónoma para GitHub Pages
+VEGA Y EL REINO DE LAS ESTRELLAS · versión 2
+Juego web sin servidor, instalación ni dependencias.
+Se publica con GitHub Pages desde la rama main, carpeta / (root).
 
-1. Descomprime este archivo ZIP.
-2. Sube index.html, style.css, game.js, la carpeta assets y .nojekyll
-   a la raíz del repositorio de GitHub.
-3. En Settings > Pages, elige Deploy from a branch, main y / (root).
-4. Abre la dirección de GitHub Pages que se muestra una vez publicado.
+ARCHIVOS
+  index.html     Estructura de las pantallas
+  style.css      Aspecto
+  preguntas.js   Banco de preguntas: aquí se añaden o cambian
+  niveles.js     Recorrido de cada isla
+  dibujo.js      Gráficos del mundo y animación de Nilo
+  game.js        Menús, guardado, reglas y movimiento
+  assets/        Ilustraciones
 
-No necesita servidor, instalación, cuenta de ChatGPT ni dependencias.
-Es compatible con controles táctiles y teclado.
-El progreso se guarda localmente en cada navegador. La voz en español
-depende de las voces disponibles en el dispositivo.
+PARA PROBARLO EN TU ORDENADOR
+  Abre una terminal en esta carpeta, ejecuta:  python -m http.server 8000
+  y entra en http://localhost:8000
 
-Recuerda: un GitHub Pages público incluye el nombre de pila de la
-protagonista en la interfaz (Vega), pero no almacena datos en un servidor.
+AL PUBLICAR UN CAMBIO
+  Sube el número de ?v=2 en index.html, para que los navegadores
+  no sigan usando los archivos antiguos.
+
+El progreso se guarda solo en cada navegador. La voz en español depende
+de las voces del dispositivo. La web es pública y muestra el nombre de
+pila de la protagonista.

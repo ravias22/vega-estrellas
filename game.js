@@ -1,280 +1,355 @@
 'use strict';
-const $=id=>document.getElementById(id);
+/* ============================================================
+   JUEGO: menús, guardado, reglas y movimiento.
+   Las preguntas están en preguntas.js, los recorridos en
+   niveles.js y los gráficos en dibujo.js.
+   ============================================================ */
 const worlds=[
- {name:'Prado de las Letras',topic:'Letras y sonidos',symbol:'🌼',medal:'🌻',image:'prado',filter:'none',sky:'#77dce8',grass:['#b8f073','#429f60'],earth:['#a47c51','#633f36'],accent:'#ffcf52',desc:'Escucha y reconoce letras.'},
- {name:'Isla de los Números',topic:'Contar y comparar',symbol:'🍄',medal:'🍄',image:'prado',filter:'hue-rotate(25deg) saturate(1.09)',sky:'#89e0bd',grass:['#c9ef81','#65a444'],earth:['#c28560','#805145'],accent:'#ff9f70',desc:'Cuenta objetos y descubre números.'},
- {name:'Bosque de las Sílabas',topic:'Sílabas y palabras',symbol:'🦋',medal:'🦋',image:'prado',filter:'hue-rotate(325deg) saturate(1.12)',sky:'#a6e2ad',grass:['#9af0c5','#308b78'],earth:['#b0906d','#66514a'],accent:'#c9f8ff',desc:'Une sílabas y lee palabras.'},
- {name:'Cueva de los Cristales',topic:'Sumas y restas',symbol:'💎',medal:'💎',image:'luna',filter:'hue-rotate(8deg) saturate(1.1)',sky:'#9a93ec',grass:['#bbd2f9','#715abe'],earth:['#986bba','#504078'],accent:'#98faff',desc:'Resuelve operaciones sencillas.'},
- {name:'Islas de la Luna',topic:'Frases y comprensión',symbol:'🌙',medal:'🌙',image:'luna',filter:'none',sky:'#9c8bdf',grass:['#aef2f1','#5587ca'],earth:['#a17aba','#4c4a95'],accent:'#fbe281',desc:'Lee y entiende frases cortas.'},
- {name:'Palacio de las Estrellas',topic:'Dinero y repaso',symbol:'🏰',medal:'👑',image:'luna',filter:'hue-rotate(325deg) saturate(1.15)',sky:'#e2a8e7',grass:['#f3d9a1','#b77bb1'],earth:['#b985b0','#67486d'],accent:'#fce18d',desc:'Usa euros y repasa lo aprendido.'}
+ {name:'Prado de las Letras',topic:'Letras y sonidos',symbol:'🌼',medal:'🌻',image:'prado',filter:'none',sky:'#77dce8',grass:['#b8f073','#429f60'],earth:['#a47c51','#633f36'],accent:'#ffcf52',desc:'Salta, busca llaves y juega con letras.'},
+ {name:'Isla de los Números',topic:'Contar y comparar',symbol:'🍄',medal:'🍄',image:'prado',filter:'hue-rotate(25deg) saturate(1.09)',sky:'#89e0bd',grass:['#c9ef81','#65a444'],earth:['#c28560','#805145'],accent:'#ff9f70',desc:'Muelles gigantes y números hasta el 99.'},
+ {name:'Bosque de las Sílabas',topic:'Sílabas y palabras',symbol:'🦋',medal:'🦋',image:'prado',filter:'hue-rotate(325deg) saturate(1.12)',sky:'#a6e2ad',grass:['#9af0c5','#308b78'],earth:['#b0906d','#66514a'],accent:'#c9f8ff',desc:'Plataformas en movimiento y palabras.'},
+ {name:'Cueva de los Cristales',topic:'Sumas y restas',symbol:'💎',medal:'💎',image:'luna',filter:'hue-rotate(8deg) saturate(1.1)',sky:'#9a93ec',grass:['#bbd2f9','#715abe'],earth:['#986bba','#504078'],accent:'#98faff',desc:'Cristales que se rompen, sumas y restas.'},
+ {name:'Islas de la Luna',topic:'Frases y comprensión',symbol:'🌙',medal:'🌙',image:'luna',filter:'none',sky:'#9c8bdf',grass:['#aef2f1','#5587ca'],earth:['#a17aba','#4c4a95'],accent:'#fbe281',desc:'Saltos lunares y frases para leer.'},
+ {name:'Palacio de las Estrellas',topic:'Dinero y repaso',symbol:'🏰',medal:'👑',image:'luna',filter:'hue-rotate(325deg) saturate(1.15)',sky:'#e2a8e7',grass:['#f3d9a1','#b77bb1'],earth:['#b985b0','#67486d'],accent:'#fce18d',desc:'La gran prueba final: euros y repaso.'}
 ];
-const STORE='vega-reino-estrellas-v1';
-function emptySave(){return {unlocked:0,best:[0,0,0,0,0,0],completed:[false,false,false,false,false,false],attempts:Array.from({length:6},()=>({correct:0,total:0})),sound:true,assist:true,plays:0}}
+
+/* ---------- Guardado ---------- */
+const STORE='vega-reino-estrellas-v1'; // misma clave que la primera versión: conserva el progreso
+const MODOS={
+  facil:{nombre:'Tranquilo',corazones:0,ritmo:.8,texto:'Nilo salta solo, no pierde corazones y los portales se abren sin llave.'},
+  normal:{nombre:'Aventura',corazones:3,ritmo:1,texto:'Hay que saltar, encontrar las llaves y cuidar 3 corazones.'},
+  reto:{nombre:'Experto',corazones:2,ritmo:1.45,texto:'Solo 2 corazones y todo se mueve más deprisa.'}
+};
+const seis=f=>Array.from({length:6},f);
+function emptySave(){return{unlocked:0,best:seis(()=>0),completed:seis(()=>false),attempts:seis(()=>({correct:0,total:0,primera:0,preguntas:0})),sound:true,plays:0,
+  modo:'normal',destreza:seis(()=>1),repaso:[],tiempos:seis(()=>0),medallas:seis(()=>[false,false,false]),segundos:0,dias:{}}}
 let saved=emptySave();
-try{const s=JSON.parse(localStorage.getItem(STORE)||'null');if(s&&Array.isArray(s.best)&&s.best.length===6&&Array.isArray(s.attempts)&&s.attempts.length===6){saved={...saved,...s};saved.unlocked=Math.min(5,Math.max(0,Number(saved.unlocked)||0))}}catch{}
+try{
+  const s=JSON.parse(localStorage.getItem(STORE)||'null');
+  if(s&&typeof s==='object'){
+    const base=emptySave();
+    for(const k in base)if(s[k]!==undefined&&typeof s[k]===typeof base[k]&&(!Array.isArray(base[k])||Array.isArray(s[k])&&(k==='repaso'||s[k].length===6)))base[k]=s[k];
+    base.attempts=base.attempts.map(a=>({correct:0,total:0,primera:0,preguntas:0,...a}));
+    if(!MODOS[base.modo])base.modo='normal';
+    base.unlocked=clamp(Number(base.unlocked)||0,0,5);
+    base.repaso=base.repaso.filter(c=>porClave.has(c));
+    base.completed.forEach((ok,i)=>{if(ok)base.medallas[i][0]=true});
+    saved=base;
+  }
+}catch{}
 function persist(){try{localStorage.setItem(STORE,JSON.stringify(saved))}catch{}}
 const totalStars=()=>saved.best.reduce((a,b)=>a+b,0);
 const completed=()=>saved.completed.filter(Boolean).length;
-function refreshHome(){$('homeStars').textContent=totalStars();$('homeWorlds').textContent=completed()+'/6';$('soundHome').textContent=saved.sound?'♫':'♪̸';$('soundHome').setAttribute('aria-pressed',String(saved.sound))}
+const reloj=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+function duracion(s){const m=Math.floor(s/60);return m<1?(s>=1?'<1 min':'0 min'):m<60?m+' min':Math.floor(m/60)+' h '+m%60+' min'}
+function diaLocal(d=new Date()){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+let sinGuardar=0;
+function sumarTiempo(dt){
+  const hoy=diaLocal();saved.segundos+=dt;saved.dias[hoy]=(saved.dias[hoy]||0)+dt;sinGuardar+=dt;
+  if(sinGuardar>10){sinGuardar=0;for(const d of Object.keys(saved.dias).sort().slice(0,-14))delete saved.dias[d];persist()}
+}
+const MEDALLAS=[['🏁','Isla completada'],['🎯','Todos los retos a la primera'],['💎','Las 3 gemas']];
+const verMedallas=i=>'<span class="medals">'+MEDALLAS.map(([e,t],k)=>'<i class="'+(saved.medallas[i][k]?'on':'')+'" title="'+t+'">'+e+'</i>').join('')+'</span>';
+
+/* ---------- Pantallas ---------- */
 let scene='home';
-function show(id){scene=id;for(const screen of document.querySelectorAll('.screen'))screen.classList.toggle('hidden',screen.id!==id);closeModal();clearInput();if(id==='home')refreshHome();if(id==='map')renderMap();if(id==='collection')renderCollection();if(id==='parents')renderParents();if(id==='game')resize()}
+function refreshHome(){$('homeStars').textContent=totalStars();$('homeWorlds').textContent=completed()+'/6';$('soundHome').textContent=saved.sound?'🔊':'🔇';$('soundHome').setAttribute('aria-pressed',String(saved.sound))}
+function show(id){scene=id;for(const s of document.querySelectorAll('.screen'))s.classList.toggle('hidden',s.id!==id);closeModal();clearInput();if(id==='home')refreshHome();if(id==='map')renderMap();if(id==='collection')renderCollection();if(id==='parents')renderParents();if(id==='game')resize()}
 function renderMap(){
- $('mapCount').textContent='✦ '+totalStars();
- $('worldGrid').innerHTML=worlds.map((w,i)=>{const locked=i>saved.unlocked;return '<button class="world-card" '+(locked?'disabled aria-label="'+w.name+', bloqueado"':'aria-label="Jugar '+w.name+'"')+' data-world="'+i+'" style="--cover:url(assets/'+w.image+'.webp);--filter:'+w.filter+';--world:'+w.sky+'"><div class="world-image"><span class="world-tag">'+w.topic+'</span><span class="world-picture">'+w.symbol+'</span><span class="world-state">'+(locked?'🔒':saved.completed[i]?'★':'▶')+'</span></div><div class="world-text"><b>'+w.name+'</b><span>'+w.desc+'</span><span class="done">'+(saved.completed[i]?'✦ '+saved.best[i]+' estrellas':locked?'Completa la isla anterior':'¡Lista para jugar!')+'</span></div></button>'}).join('');
- $('worldGrid').querySelectorAll('button:not(:disabled)').forEach(b=>b.onclick=()=>startLevel(Number(b.dataset.world)));
+  $('mapCount').textContent='✦ '+totalStars();
+  $('worldGrid').innerHTML=worlds.map((w,i)=>{
+    const cerrado=i>saved.unlocked,hecho=saved.completed[i];
+    const pie=hecho?verMedallas(i)+'<span class="done">✦ '+saved.best[i]+(saved.tiempos[i]?' · ⏱ '+reloj(saved.tiempos[i]):'')+'</span>':'<span class="done">'+(cerrado?'Completa la isla anterior':'¡Lista para jugar!')+'</span>';
+    return '<button class="world-card" '+(cerrado?'disabled aria-label="'+w.name+', bloqueada"':'aria-label="Jugar '+w.name+'"')+' data-world="'+i+'" style="--cover:url(assets/'+w.image+'.webp);--filter:'+w.filter+';--world:'+w.sky+'"><div class="world-image"><span class="world-tag">'+w.topic+'</span><span class="world-picture">'+w.symbol+'</span><span class="world-state">'+(cerrado?'🔒':hecho?'★':'▶')+'</span></div><div class="world-text"><b>'+w.name+'</b><span>'+w.desc+'</span><div class="world-foot">'+pie+'</div></div></button>'}).join('');
+  $('worldGrid').querySelectorAll('button:not(:disabled)').forEach(b=>b.onclick=()=>startLevel(Number(b.dataset.world)));
 }
 function renderCollection(){
- $('collectionCount').textContent='✦ '+totalStars();
- $('treasureGrid').innerHTML=worlds.map((w,i)=>'<div class="treasure '+(!saved.completed[i]?'locked':'')+'"><div class="medal">'+(saved.completed[i]?w.medal:'✦')+'</div><strong>'+w.name+'</strong><small>'+(saved.completed[i]?'¡Conseguido! ✦ '+saved.best[i]+' estrellas':'Completa esta isla para conseguirlo')+'</small></div>').join('');
+  $('collectionCount').textContent='🏅 '+saved.medallas.flat().filter(Boolean).length+'/18';
+  $('treasureGrid').innerHTML=worlds.map((w,i)=>'<div class="treasure '+(!saved.completed[i]?'locked':'')+'"><div class="medal">'+(saved.completed[i]?w.medal:'✦')+'</div><strong>'+w.name+'</strong>'+verMedallas(i)+'<small>'+(saved.completed[i]?'✦ '+saved.best[i]+' estrellas':'Completa esta isla para conseguirlo')+'</small></div>').join('');
 }
 function renderParents(){
- const tries=saved.attempts.reduce((a,v)=>a+v.total,0),right=saved.attempts.reduce((a,v)=>a+v.correct,0);
- $('parentPanel').innerHTML='<div class="parent-card"><h3>Resumen de la aventura</h3><div class="parent-stats"><div><b>'+completed()+'/6</b>Islas completadas</div><div><b>'+totalStars()+'</b>Estrellas</div><div><b>'+(tries?Math.round(right/tries*100)+'%':'—')+'</b>Aciertos</div></div><p>El progreso se guarda de forma local en este navegador. No hay cuentas, publicidad ni compras.</p></div><div class="parent-card"><h3>Aprendizaje por habilidades</h3>'+worlds.map((w,i)=>'<div class="skill-row"><span>'+w.topic+'</span><b>'+(saved.attempts[i].total?saved.attempts[i].correct+' / '+saved.attempts[i].total+' respuestas':'Aún sin practicar')+'</b></div>').join('')+'</div><div class="parent-card"><h3>Cómo acompañar a Vega</h3><p>Ideal para sesiones breves y tranquilas. Anímala a intentar leer la pregunta antes de escucharla. Si falla, puede volver a probar con una pista; no pierde estrellas ni tiene límite de tiempo.</p><p><b>En móvil:</b> gira el dispositivo si quieres ver más mundo. En ordenador puedes usar las flechas o A/D y la barra espaciadora.</p><p><b>Ayuda de plataformas:</b> si está activada, Nilo salta automáticamente justo antes de los huecos grandes. Así Vega puede centrarse en aprender.</p><button class="secondary" id="assistToggle">Ayuda de saltos: '+(saved.assist?'activada':'desactivada')+'</button> <button class="secondary" id="resetProgress">Reiniciar progreso</button></div>';
- $('assistToggle').onclick=()=>{saved.assist=!saved.assist;persist();renderParents()};
- $('resetProgress').onclick=()=>openModal('<h2 id="modalTitle">¿Empezar de nuevo?</h2><p>Se borrarán las estrellas y las islas desbloqueadas de este dispositivo.</p><div class="modal-actions"><button class="primary" id="confirmReset">Reiniciar</button><button class="secondary" id="cancelReset">Cancelar</button></div>',()=>{$('confirmReset').onclick=()=>{saved=emptySave();persist();closeModal();renderParents()};$('cancelReset').onclick=closeModal;});
+  const suma=k=>saved.attempts.reduce((a,v)=>a+v[k],0),preg=suma('preguntas'),nivelTxt=['Inicial','Medio','Avanzado'];
+  const semana=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return{l:'DLMXJVS'[d.getDay()],s:saved.dias[diaLocal(d)]||0}}),tope=Math.max(60,...semana.map(d=>d.s));
+  $('parentPanel').innerHTML=
+   '<div class="parent-card"><h3>Resumen de la aventura</h3><div class="parent-stats"><div><b>'+completed()+'/6</b>Islas completadas</div><div><b>'+totalStars()+'</b>Estrellas</div><div><b>'+(preg?Math.round(suma('primera')/preg*100)+'%':'—')+'</b>Aciertos a la primera</div></div></div>'+
+   '<div class="parent-card"><h3>Tiempo de juego</h3><div class="parent-stats dos"><div><b>'+duracion(saved.dias[diaLocal()]||0)+'</b>Hoy</div><div><b>'+duracion(saved.segundos)+'</b>En total</div></div><div class="week" role="img" aria-label="Minutos jugados en los últimos siete días: '+semana.map(d=>d.l+' '+Math.round(d.s/60)).join(', ')+'">'+semana.map(d=>'<div><small>'+(d.s?Math.max(1,Math.round(d.s/60)):'')+'</small><i style="height:'+Math.round(d.s/tope*54)+'px"></i><span>'+d.l+'</span></div>').join('')+'</div><p>Minutos de los últimos 7 días. Cuenta el juego y los retos, no los menús ni las pausas.</p></div>'+
+   '<div class="parent-card"><h3>Dificultad del recorrido</h3><div class="modes">'+Object.entries(MODOS).map(([k,m])=>'<button class="mode '+(saved.modo===k?'on':'')+'" data-modo="'+k+'" aria-pressed="'+(saved.modo===k)+'"><b>'+m.nombre+'</b><span>'+m.texto+'</span></button>').join('')+'</div></div>'+
+   '<div class="parent-card"><h3>Aprendizaje por habilidades</h3>'+worlds.map((w,i)=>{const a=saved.attempts[i];return '<div class="skill-row"><span>'+w.topic+'<small>Nivel '+nivelTxt[nivelDe(i)-1].toLowerCase()+'</small></span><b>'+(a.preguntas?a.primera+' de '+a.preguntas+' a la primera':'Aún sin practicar')+'</b></div>'}).join('')+'<p>Las preguntas suben de nivel cuando acierta a la primera y bajan si falla. '+(saved.repaso.length?'Ahora tiene <b>'+saved.repaso.length+'</b> para repasar, que volverán a salir.':'No tiene nada pendiente de repasar.')+'</p></div>'+
+   '<div class="parent-card"><h3>Cómo acompañar a Vega</h3><p>Anímala a leer la pregunta antes de escucharla. Acertar a la primera da 5 estrellas; a la segunda, 3; después, 1. El reloj se para durante los retos, para que pueda pensar sin prisa.</p><p><b>En móvil:</b> en horizontal se ve más camino. <b>En ordenador:</b> flechas o A/D, espacio para saltar y teclas 1 a 4 para responder.</p><p>Todo se guarda solo en este navegador. No hay cuentas, publicidad ni compras.</p><button class="secondary" id="resetProgress">Reiniciar progreso</button></div>';
+  $('parentPanel').querySelectorAll('[data-modo]').forEach(b=>b.onclick=()=>{const y=$('parents').scrollTop;saved.modo=b.dataset.modo;persist();renderParents();$('parents').scrollTop=y});
+  $('resetProgress').onclick=()=>openModal('<h2 id="modalTitle">¿Empezar de nuevo?</h2><p>Se borrarán las estrellas, las medallas, los tiempos y las islas desbloqueadas de este dispositivo.</p><div class="modal-actions"><button class="primary" id="confirmReset">Reiniciar</button><button class="secondary" id="cancelReset">Cancelar</button></div>',()=>{$('confirmReset').onclick=()=>{saved=emptySave();persist();closeModal();renderParents()};$('cancelReset').onclick=closeModal});
 }
 $('play').onclick=()=>{sound('click');show('map')};$('homeCollection').onclick=()=>show('collection');$('homeParents').onclick=()=>show('parents');
 document.querySelectorAll('[data-back]').forEach(x=>x.onclick=()=>show(x.dataset.back));
 $('soundHome').onclick=()=>{saved.sound=!saved.sound;persist();refreshHome();if(!saved.sound)stopSpeech();else sound('click')};
 $('heroHome').onerror=()=>{const f=document.createElement('span');f.className='fallback-art';f.textContent='🦊';$('heroHome').replaceWith(f)};
-refreshHome();
-// Original short musical cues. No external audio required.
+
+/* ---------- Sonido y voz ---------- */
 let audio;
-function sound(kind){if(!saved.sound)return;try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume().catch(()=>{});const seq={click:[550],jump:[330,580],star:[760,980],correct:[523,659,784,1047],wrong:[330,295],gate:[440,660,880],win:[523,659,784,1047,1318]}[kind]||[450];seq.forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.075;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+.014);g.gain.exponentialRampToValueAtTime(.0001,t+.16);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.18)})}catch{}}
+function sound(kind){if(!saved.sound)return;try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume().catch(()=>{});const seq={click:[550],jump:[330,580],star:[760,980],correct:[523,659,784,1047],wrong:[330,295],gate:[440,660,880],win:[523,659,784,1047,1318],llave:[660,880,1100],gema:[880,1175,1568],muelle:[260,520,880],golpe:[220,160],pisar:[300,620]}[kind]||[450];seq.forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.075;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+.014);g.gain.exponentialRampToValueAtTime(.0001,t+.16);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.18)})}catch{}}
 function stopSpeech(){try{window.speechSynthesis?.cancel()}catch{}}
 function speak(str){if(!saved.sound||!('speechSynthesis' in window))return;try{stopSpeech();const u=new SpeechSynthesisUtterance(str);u.lang='es-ES';u.rate=.81;u.pitch=1.08;const voices=window.speechSynthesis.getVoices();const v=voices.find(v=>v.lang==='es-ES')||voices.find(v=>v.lang.startsWith('es'));if(v)u.voice=v;window.speechSynthesis.speak(u)}catch{}}
-function openModal(html,bind){$('modalCard').innerHTML=html;$('modal').classList.remove('hidden');clearInput();if(bind)bind()}
+function openModal(html,bind){$('modalCard').innerHTML=html;$('modal').classList.remove('hidden');clearInput();if(bind)bind();$('modalCard').focus({preventScroll:true});$('modal').scrollTop=0}
 function closeModal(){stopSpeech();$('modal').classList.add('hidden');$('modalCard').innerHTML=''}
-function toast(text){$('toast').textContent=text;$('toast').classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.add('hidden'),1800)}
-// Learning challenges. Question alternatives are reshuffled each play.
-const Q=(prompt,visual,answer,options,help,extra={})=>({prompt,visual,answer,options,help,...extra});
-const letters=[
- Q('¿Con qué letra empieza SOL?','☀️','S',['S','M','L','P'],'Escucha: ssssol. Suena como la S.',{say:'¿Con qué letra empieza sol?'}),
- Q('¿Con qué letra empieza MESA?','🪑','M',['T','M','S','P'],'Mmmesa. La M suena al juntar los labios.',{say:'¿Con qué letra empieza mesa?'}),
- Q('¿Con qué letra empieza PATO?','🦆','P',['L','P','M','S'],'P de pato, como papá.',{say:'¿Con qué letra empieza pato?'}),
- Q('¿Con qué letra empieza LUNA?','🌙','L',['M','S','L','N'],'Llluna. Empieza por el sonido ele.',{say:'¿Con qué letra empieza luna?'}),
- Q('¿Qué letra falta?','S _ L','O',['A','O','E','U'],'Lee despacio: S O L.',{say:'¿Qué letra falta para escribir sol?'}),
- Q('¿Qué letra falta?','P _ N','A',['U','A','I','O'],'Se come y se llama PAN.',{say:'¿Qué letra falta para escribir pan?'}),
- Q('¿Con qué letra empieza RANA?','🐸','R',['P','R','M','S'],'Rrrana. ¡Escucha el sonido de la R!',{say:'¿Con qué letra empieza rana?'}),
- Q('¿Con qué letra empieza CASA?','🏠','C',['C','L','P','S'],'C de casa, como cama.',{say:'¿Con qué letra empieza casa?'}),
- Q('¿Con qué letra empieza FOCA?','🦭','F',['R','F','S','L'],'Fffoca, como flor.',{say:'¿Con qué letra empieza foca?'}),
- Q('¿Qué letra falta?','L _ N A','U',['U','O','I','E'],'Se ve en el cielo de noche: LUNA.',{say:'¿Qué letra falta para escribir luna?'})
-];
-const syllables=[
- Q('Une las sílabas y elige la palabra.','MA + NO','MANO',['MANO','MONA','MESA','LUNA'],'MA… NO. Leemos despacito y luego juntamos.',{say:'Une las sílabas y elige la palabra.',word:true}),
- Q('Une las sílabas.','PA + TO','PATO',['PATA','PATO','PALO','GATO'],'PA, TO. Ahora las dos juntas.',{word:true}),
- Q('¿Qué palabra lees?','🌙','LUNA',['LANA','LUNA','LUPA','LIMA'],'LU-NA. La imagen está en el cielo por la noche.',{say:'Lee y elige la palabra que nombra el dibujo.'}),
- Q('¿Qué palabra nombra el dibujo?','🐱','GATO',['GOTA','PATO','GATO','GATA'],'GA-TO. El animal hace miau.'),
- Q('¿Qué palabra nombra el dibujo?','🐭','RATÓN',['RATÓN','RANA','RAMÓN','RATITA'],'RA-TÓN. Es un pequeño animal con cola.'),
- Q('¿Qué sílaba falta?','__ SA','CA',['PA','CA','MA','LA'],'CA-SA es el lugar donde vivimos.',{say:'¿Qué sílaba falta para escribir casa?',word:true}),
- Q('Completa la palabra.','PE __','LO',['TO','SO','LO','PA'],'PE-LO. Lo tenemos en la cabeza.',{say:'Completa la palabra pelo.',word:true}),
- Q('¿Qué palabra nombra el dibujo?','🍅','TOMATE',['TOMATE','PATATA','MONTE','MATE'],'TO-MA-TE. Es rojo y lo usamos en ensaladas.'),
- Q('¿Cuántas sílabas tiene la palabra?','MARIPOSA','4',['2','3','4','5'],'Da una palmada por cada sílaba: MA-RI-PO-SA.',{word:true,say:'¿Cuántas sílabas tiene la palabra mariposa?'}),
- Q('¿Qué palabra nombra el dibujo?','🐘','ELEFANTE',['ELEFANTE','ENANO','GIGANTE','ESTRELLA'],'E-LE-FAN-TE. Tiene una trompa larga.')
-];
-const sentences=[
- Q('Lee la frase y elige el dibujo.','EL GATO DUERME.','🐱💤',['🐶💤','🐱💤','🐱🍽️','🐟💤'],'Busca primero GATO y después DUERME.',{word:true,say:'Lee la frase y elige el dibujo.'}),
- Q('Lee y responde: ¿quién?','Lola salta en el parque.','LOLA',['LOLA','NILO','PEPE','VEGA'],'Mira el nombre que aparece al principio.',{word:true,say:'Lee y responde: ¿quién salta?'}),
- Q('Lee y responde: ¿qué come?','Nilo come una manzana.','🍎',['🍌','🍎','🍐','🍓'],'Lee las dos últimas palabras.',{word:true,say:'Lee y responde: ¿qué come Nilo?'}),
- Q('Elige el dibujo que corresponde.','LA LUNA BRILLA.','🌙',['☀️','🌙','🌧️','🌈'],'La primera palabra importante es LUNA.',{word:true,say:'Lee y elige el dibujo.'}),
- Q('Completa la frase.','El pez vive en el ___.','AGUA',['ÁRBOL','AGUA','CIELO','BOSQUE'],'Los peces nadan. ¿Dónde pueden nadar?',{word:true,say:'Completa la frase.'}),
- Q('¿Qué tiene Eva?','Eva tiene dos globos.','🎈🎈',['🎈','🎈🎈','🎈🎈🎈','🐱'],'Lee el número DOS y la palabra GLOBOS.',{word:true,say:'Lee y responde: ¿qué tiene Eva?'}),
- Q('¿Qué hace el perro?','El perro corre.','CORRE',['DUERME','COME','CORRE','BEBE'],'Busca la palabra que indica lo que hace.',{word:true,say:'Lee y responde: ¿Qué hace el perro?'}),
- Q('¿Dónde está el oso?','El oso está en la cueva.','CUEVA',['CASA','LAGO','CUEVA','PATIO'],'Mira las dos palabras del final.',{word:true,say:'Lee y responde: ¿Dónde está el oso?'}),
- Q('Lee y elige el dibujo.','Vega tiene un libro.','📕',['🧸','⚽','📕','🎸'],'Lee LIBRO, el objeto que sirve para leer.',{word:true,say:'Lee la frase y elige el dibujo.'}),
- Q('Completa la frase.','Para dormir usamos la ___.','CAMA',['MESA','CAMA','SILLA','PUERTA'],'¿En qué mueble te acuestas por la noche?',{word:true,say:'Completa la frase.'})
-];
-const rand=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
-function shuffle(list){const arr=[...list];for(let i=arr.length-1;i>0;i--){const j=rand(0,i);[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}
-function numberOptions(a,min=0,max=20){let arr=[String(a)],cs=shuffle([a-1,a+1,a-2,a+2,a-3,a+3,a-4,a+4]).filter(n=>n>=min&&n<=max);for(const n of cs)if(arr.length<4&&!arr.includes(String(n)))arr.push(String(n));for(let n=min;arr.length<4;n++)if(!arr.includes(String(n)))arr.push(String(n));return arr}
-function numbers(which){let a=rand(2,9),b=rand(1,9);if(a===b)b=b===9?8:b+1;const things=['🍓','⭐','🐚','🍎','🌼','🐟'];const icon=things[rand(0,things.length-1)];
- if(which===0)return Q('¿Cuántos hay?',Array(a).fill(icon).join(' '),String(a),numberOptions(a,0,12),'Señala y cuenta de uno en uno.',{count:true,say:'¿Cuántos objetos hay? Cuenta uno a uno.'});
- if(which===1){const larger=Math.max(a,b);return Q('¿Qué número es mayor?',a+'  o  '+b,String(larger),[String(a),String(b)],'Cuenta hacia adelante. El último número es el mayor.',{say:'¿Qué número es mayor, '+a+' o '+b+'?'})}
- const n=rand(3,12);return Q('¿Qué número falta?',(n-1)+'  ·  ?  ·  '+(n+1),String(n),numberOptions(n,0,15),'Cuenta desde '+(n-1)+' de uno en uno.',{say:'¿Qué número falta después del '+(n-1)+'?'});
-}
-function maths(which){let a=rand(1,7),b=rand(1,5);if(which===0){const sum=a+b;return Q('¿Cuánto suman?',a+' + '+b+' = ?',String(sum),numberOptions(sum,0,15),'Empieza en '+a+' y cuenta '+b+' más.',{say:'¿Cuánto es '+a+' más '+b+'?'})}if(which===1){a=rand(4,12);b=rand(1,a-1);const diff=a-b;return Q('¿Cuánto queda?',a+' − '+b+' = ?',String(diff),numberOptions(diff,0,12),'Tienes '+a+'. Quita '+b+' y cuenta los que quedan.',{say:'¿Cuánto es '+a+' menos '+b+'?'})}
- a=rand(2,5);b=rand(1,4);return Q('Nilo recoge estas estrellas. ¿Cuántas tiene en total?',Array(a).fill('⭐').join(' ')+' + '+Array(b).fill('⭐').join(' '),String(a+b),numberOptions(a+b,0,12),'Cuenta todas las estrellas, de izquierda a derecha.',{count:true,say:'Nilo recoge estas estrellas. ¿Cuántas tiene en total?'});
-}
-function euros(which){if(which===0){const n=rand(2,5);return Q('Cada moneda vale 1 €. ¿Cuánto dinero hay?',Array(n).fill('1€').join('  ·  '),n+' €',numberOptions(n,0,10).map(x=>x+' €'),'Cuenta las monedas de un euro.',{say:'Cada moneda vale un euro. ¿Cuánto dinero hay?'})}
- if(which===1){let a=rand(2,4),b=rand(1,a-1);let pay=5+b;return Q('El juguete cuesta '+a+' €. Pagas con 5 €. ¿Cuánto te devuelven?','5 € − '+a+' €',5-a+' €',numberOptions(5-a,0,7).map(x=>x+' €'),'Cuenta desde el precio hasta 5 euros.',{say:'El juguete cuesta '+a+' euros. Pagas con cinco euros. ¿Cuánto te devuelven?'})}
- let a=rand(2,6);return Q('¿Con cuánto pagas exactamente?', '🧸 '+a+' €',a+' €',numberOptions(a,0,10).map(x=>x+' €'),'Elige la cantidad que pone en el precio.',{say:'El peluche cuesta '+a+' euros. ¿Con cuánto pagas exactamente?'});
-}
-function makeQuestions(l){let qs;if(l===0)qs=shuffle(letters).slice(0,3);else if(l===1)qs=shuffle([0,1,2]).map(numbers);else if(l===2)qs=shuffle(syllables).slice(0,3);else if(l===3)qs=shuffle([0,1,2]).map(maths);else if(l===4)qs=shuffle(sentences).slice(0,3);else qs=shuffle([euros(0),euros(rand(1,2)),rand(0,1)?shuffle(syllables)[0]:maths(rand(0,1))]);return qs.map(q=>({...q,options:shuffle(q.options)}))}
-let level=0,questions=[],terrain=[],gates=[],stars=[],particles=[],gameState='idle',score=0,opened=0,player,cam=0,clock=0,checkpoint={x:100,y:355},last=0,elapsed=0,goalX=3000;
-const input={left:false,right:false,jump:false};
-function clearInput(){input.left=input.right=input.jump=false;document.querySelectorAll('.control').forEach(b=>b.classList.remove('pressed'))}
-function bindControl(id,prop){let b=$(id);const down=e=>{e.preventDefault();if(scene!=='game'||gameState!=='playing')return;b.setPointerCapture?.(e.pointerId);input[prop]=true;b.classList.add('pressed')},up=e=>{e.preventDefault();input[prop]=false;b.classList.remove('pressed')};b.addEventListener('pointerdown',down);['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,up));b.addEventListener('contextmenu',e=>e.preventDefault())}
-bindControl('left','left');bindControl('right','right');bindControl('jump','jump');
-window.addEventListener('keydown',e=>{if(scene!=='game')return;const key=e.key.toLowerCase();if(['arrowleft','arrowright','arrowup',' ','a','d','w'].includes(key))e.preventDefault();if(gameState==='playing'){if(['a','arrowleft'].includes(key))input.left=true;if(['d','arrowright'].includes(key))input.right=true;if(['w','arrowup',' '].includes(key))input.jump=true}if(key==='escape'&&gameState==='playing')pauseGame()});
-window.addEventListener('keyup',e=>{const key=e.key.toLowerCase();if(['a','arrowleft'].includes(key))input.left=false;if(['d','arrowright'].includes(key))input.right=false;if(['w','arrowup',' '].includes(key))input.jump=false});
-window.addEventListener('blur',clearInput);
-function platform(x,w,y,main=true){return{x,w,y,main}}
-function initTerrain(){
- const offsets=[[0,-16,12,-10],[0,-25,0,-18],[0,6,-14,8],[0,-34,-10,-25],[0,-14,-32,-12],[0,-22,-12,-30]][level];
- terrain=[platform(-150,910,355+offsets[0]),platform(830,690,355+offsets[1]),platform(1590,640,355+offsets[2]),platform(2300,880,355+offsets[3])];
- terrain.push(platform(220,170,terrain[0].y-86,false),platform(1010,163,terrain[1].y-84,false),platform(1710,185,terrain[2].y-82,false),platform(2480,190,terrain[3].y-88,false));
- gates=[{x:625,y:terrain[0].y,open:false},{x:1375,y:terrain[1].y,open:false},{x:2080,y:terrain[2].y,open:false}];
- stars=[];for(const p of terrain){const ns=p.main?7:3;for(let i=0;i<ns;i++){const x=p.x+(p.main?125:31)+(p.w-(p.main?235:62))*i/(ns-1);if(x>110&&x<goalX&&gates.every(g=>Math.abs(g.x-x)>40))stars.push({x,y:p.y-(p.main?48:26),taken:false,phase:Math.random()*6.28})}}
- const g1=terrain[0],g2=terrain[1],g3=terrain[2];[[790,Math.min(g1.y,g2.y)-66],[1555,Math.min(g2.y,g3.y)-65],[2265,Math.min(g3.y,terrain[3].y)-72]].forEach(([x,y])=>stars.push({x,y,taken:false,phase:0}));
-}
-function startLevel(i){if(i>saved.unlocked)return;level=i;questions=makeQuestions(i);initTerrain();particles=[];score=0;opened=0;elapsed=0;cam=0;clock=0;player={x:105,y:terrain[0].y,vx:0,vy:0,grounded:true,dir:1,jumpLatch:false,walk:0};checkpoint={x:105,y:terrain[0].y};$('levelName').textContent=worlds[level].name;$('tutorial').style.opacity=1;$('tutorial').style.display='flex';updateHUD();show('game');gameState='playing';sound('click');if(i===0)speak('¡Hola Vega! Recoge estrellas, salta y cruza los portales.');}
-function updateHUD(){$('score').textContent=score;$('gatesScore').textContent=opened+'/3';$('progressBar').style.width=Math.min(100,player?Math.round(player.x/goalX*100):0)+'%'}
-function pauseGame(){if(gameState!=='playing')return;gameState='paused';openModal('<div class="reward-art">🌟</div><h2 id="modalTitle">Un pequeño descanso</h2><p>Tu aventura te espera.</p><div class="modal-actions"><button class="primary" id="resume">Seguir jugando</button><button class="secondary" id="soundToggle">Sonido: '+(saved.sound?'activado':'desactivado')+'</button><button class="secondary" id="exitLevel">Volver a las islas</button></div>',()=>{$('resume').onclick=()=>{closeModal();gameState='playing'};$('soundToggle').onclick=()=>{saved.sound=!saved.sound;persist();$('soundToggle').textContent='Sonido: '+(saved.sound?'activado':'desactivado');if(!saved.sound)stopSpeech();else sound('click')};$('exitLevel').onclick=()=>{gameState='idle';show('map')}})}
-$('pause').onclick=pauseGame;
+function toast(text,ms=1800){$('toast').textContent=text;$('toast').classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.add('hidden'),ms)}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-let questionResolved=false;
-function gateChallenge(idx){gameState='question';questionResolved=false;clearInput();player.vx=0;sound('gate');const q=questions[idx],topic=worlds[level].topic;
- const visual=q.count?q.visual.split(' ').map(v=>'<span class="emoji">'+escapeHtml(v)+'</span>').join(''):escapeHtml(q.visual);
- openModal('<div class="modal-head"><span class="lesson-tag">◆ '+escapeHtml(topic)+'</span><span class="lesson-count">Reto '+(idx+1)+' de 3</span></div><h2 id="modalTitle">'+escapeHtml(q.prompt)+'</h2><div class="big-visual '+(q.word?'word':'')+'" style="'+(q.visual.length>24&&!q.count?'font-size:clamp(1.28rem,4vw,2.1rem);':'')+'">'+visual+'</div><button class="speak" id="speakQuestion" aria-label="Escuchar la pregunta">🔊 Escuchar</button><div class="answer-grid">'+q.options.map((o,i)=>'<button class="answer '+(o.length>9?'long':'')+'" data-answer="'+i+'">'+escapeHtml(o)+'</button>').join('')+'</div><div class="question-feedback" id="feedback" aria-live="polite">Elige una respuesta.</div><button class="primary continue hidden" id="continueGame">¡Genial! Seguir jugando</button>',()=>{
-  $('speakQuestion').onclick=()=>{if(!saved.sound){saved.sound=true;persist()}speak(q.say||q.prompt)};
-  $('modalCard').querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>answerQuestion(idx,Number(b.dataset.answer),b));
-  $('continueGame').onclick=()=>{if(!questionResolved)return;closeModal();gates[idx].open=true;opened++;score+=5;checkpoint={x:gates[idx].x+52,y:gates[idx].y};player.x=Math.max(player.x,gates[idx].x+38);player.y=gates[idx].y;player.vy=0;player.grounded=true;burst(gates[idx].x,gates[idx].y-55,22,worlds[level].accent);gameState='playing';updateHUD();toast('+5 estrellas por aprender ✦')};
- });
- speak(q.say||q.prompt);
+
+/* ---------- Estado de la partida ---------- */
+let level=0,nivel=construirNivel(0),player=null,particles=[],gameState='idle';
+let score=0,opened=0,llavesUsadas=0,gemas=0,corazones=3,primeras=0,tiempo=0;
+let cam=0,camY=0,clock=0,mundoT=0,checkpoint={x:105,y:BASE},last=0,usadas=new Set(),avisoLlave=-9;
+const modo=()=>MODOS[saved.modo];
+const nivelDe=i=>clamp(Math.floor(saved.destreza[i]),1,3);
+
+/* ---------- Controles ---------- */
+const input={left:false,right:false,jump:false,press:false}; // press: acaba de pulsar salto
+function clearInput(){input.left=input.right=input.jump=input.press=false;document.querySelectorAll('.control').forEach(b=>b.classList.remove('pressed'))}
+// Los dos botones de dirección funcionan como uno: se puede deslizar el dedo de uno a otro.
+{
+  const zona=$('moveControls');let dedo=null;
+  const mover=e=>{const r=zona.getBoundingClientRect(),der=e.clientX>r.left+r.width/2;input.right=der;input.left=!der;$('right').classList.toggle('pressed',der);$('left').classList.toggle('pressed',!der)};
+  const soltar=e=>{if(e.pointerId!==dedo)return;dedo=null;input.left=input.right=false;$('left').classList.remove('pressed');$('right').classList.remove('pressed')};
+  zona.addEventListener('pointerdown',e=>{e.preventDefault();if(gameState!=='playing')return;dedo=e.pointerId;try{zona.setPointerCapture(dedo)}catch{}mover(e)});
+  zona.addEventListener('pointermove',e=>{if(e.pointerId===dedo&&gameState==='playing')mover(e)});
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])zona.addEventListener(ev,soltar);
+  const salto=$('jump'),fin=()=>{input.jump=false;salto.classList.remove('pressed')};
+  salto.addEventListener('pointerdown',e=>{e.preventDefault();if(gameState!=='playing')return;try{salto.setPointerCapture(e.pointerId)}catch{}input.jump=input.press=true;salto.classList.add('pressed')});
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])salto.addEventListener(ev,fin);
+  $('game').addEventListener('contextmenu',e=>e.preventDefault());
 }
-function answerQuestion(idx,index,button){
- if(questionResolved||button.disabled)return;
- const q=questions[idx],stats=saved.attempts[level];stats.total++;
- if(q.options[index]===q.answer){questionResolved=true;stats.correct++;button.classList.add('correct');$('modalCard').querySelectorAll('.answer').forEach(b=>b.disabled=true);$('feedback').className='question-feedback good';$('feedback').textContent='¡Muy bien, Vega! Has abierto el portal.';$('continueGame').classList.remove('hidden');sound('correct');speak('¡Muy bien, Vega!');}
- else{button.classList.add('wrong');button.disabled=true;$('feedback').className='question-feedback hint';$('feedback').textContent='💡 '+q.help;sound('wrong');speak(q.help)}
- persist();
-}
-function finishLevel(){if(gameState!=='playing')return;gameState='complete';saved.plays++;saved.best[level]=Math.max(saved.best[level],score);saved.completed[level]=true;if(level<5)saved.unlocked=Math.max(saved.unlocked,level+1);persist();sound('win');speak(level===5?'¡Has devuelto la luz al Reino de las Estrellas!':'¡Enhorabuena, Vega! Has completado la isla.');burst(player.x,player.y-40,55,'#ffee83');
- openModal('<div class="reward-art">'+worlds[level].medal+'</div><span class="lesson-tag">ISLA COMPLETADA</span><h2 id="modalTitle">'+(level===5?'¡El Reino vuelve a brillar!':'¡Lo has conseguido, Vega!')+'</h2><p>'+ (level===5?'Has iluminado las seis islas. Puedes volver a jugar para seguir aprendiendo.':'Has devuelto la luz a '+worlds[level].name+'.')+'</p><div class="reward-stats"><div><b>✦ '+score+'</b>Estrellas ganadas</div><div><b>◆ 3/3</b>Retos superados</div></div><div class="modal-actions"><button class="primary" id="nextLevel">'+(level<5?'Siguiente isla':'Ver mi colección')+'</button><button class="secondary" id="backMap">Volver al mapa</button></div>',()=>{$('nextLevel').onclick=()=>level<5?startLevel(level+1):show('collection');$('backMap').onclick=()=>{gameState='idle';show('map')}});
-}
-// Canvas world: original artwork, layered terrain, bouncing collectibles and particles.
-const canvas=$('worldCanvas'),ctx=canvas.getContext('2d',{alpha:false});
-let W=960,H=540,dpr=1,scale=1;
-const img=(src)=>{const a=new Image();a.src='assets/'+src+'.webp';return a};
-const art={prado:img('prado'),luna:img('luna'),nilo:img('nilo')};
-function resize(){const b=canvas.getBoundingClientRect();if(!b.width||!b.height)return;dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.round(b.width*dpr);canvas.height=Math.round(b.height*dpr);scale=b.height/H;W=b.width/scale;if(player)cam=Math.max(0,Math.min(goalX+130-W,player.x-W*.36))}
+const TECLAS={arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowup:'jump',w:'jump',' ':'jump'};
+window.addEventListener('keydown',e=>{
+  if(scene!=='game')return;
+  const key=e.key.toLowerCase(),accion=TECLAS[key];
+  if(gameState==='playing'){
+    if(accion){e.preventDefault();input[accion]=true;if(accion==='jump'&&!e.repeat)input.press=true}
+    if(key==='escape')pauseGame();
+  }else if(gameState==='question'&&'1234'.includes(key)){const b=$('modalCard').querySelectorAll('[data-answer]')[Number(key)-1];if(b)b.click()}
+});
+window.addEventListener('keyup',e=>{const accion=TECLAS[e.key.toLowerCase()];if(accion)input[accion]=false});
+window.addEventListener('blur',clearInput);
 window.addEventListener('resize',resize);
-function rnd(seed){const n=Math.sin(seed*127.1+31.7)*43758.5453;return n-Math.floor(n)}
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function rounded(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
-function grad(x1,y1,x2,y2,stops){const g=ctx.createLinearGradient(x1,y1,x2,y2);stops.forEach(([p,c])=>g.addColorStop(p,c));return g}
-function starPath(x,y,r,inner=.46,rot=-Math.PI/2){ctx.beginPath();for(let i=0;i<10;i++){let a=rot+i*Math.PI/5,k=i%2?r*inner:r;let px=x+Math.cos(a)*k,py=y+Math.sin(a)*k;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.closePath()}
-function drawStar(x,y,r,phase,ghost=false){const pulse=.86+Math.sin(phase)*.12;ctx.save();ctx.translate(x,y);ctx.scale(pulse,1);ctx.shadowColor='#fff6a3';ctx.shadowBlur=ghost?0:12;starPath(0,1.8,r);ctx.fillStyle='#b9812d';ctx.fill();ctx.shadowBlur=0;starPath(0,-1,r);ctx.fillStyle=grad(0,-r,0,r,[[0,'#fffdbd'],[.5,'#ffde57'],[1,'#ff9b30']]);ctx.fill();ctx.strokeStyle='#fff7c0';ctx.lineWidth=1.6;ctx.stroke();ctx.beginPath();ctx.moveTo(0,-r*.68);ctx.lineTo(r*.16,-r*.16);ctx.lineTo(-r*.36,-r*.03);ctx.closePath();ctx.fillStyle='#fffde6aa';ctx.fill();ctx.restore()}
-function drawBg(w){
- ctx.fillStyle=w.sky;ctx.fillRect(0,0,W,H);
- const im=art[w.image];if(im.complete&&im.naturalWidth){
-  const ih=H*1.03,iw=im.naturalWidth*ih/im.naturalHeight,viewWidth=Math.max(W+60,iw),viewHeight=Math.max(ih,viewWidth*im.naturalHeight/im.naturalWidth);
-  const x = viewWidth>W ? -(viewWidth-W)*clamp(.17+cam/goalX*.62,0,1):0;
-  ctx.save();ctx.filter=w.filter==='none'?'none':w.filter;ctx.drawImage(im,x,(H-viewHeight)*.37,viewWidth,viewHeight);ctx.restore();
- }else{
-  ctx.fillStyle=grad(0,0,0,H,[[0,w.sky],[.7,'#c9efeb'],[1,'#297b92']]);ctx.fillRect(0,0,W,H);
-  for(let l=0;l<3;l++){ctx.fillStyle=['#7bcecd','#4cb4bb','#3e958a'][l];ctx.beginPath();ctx.moveTo(0,H);for(let x=-70;x<W+70;x+=40){const y=205+l*40+Math.sin((x+cam*(.06+l*.04))/115+l)*40+Math.sin((x+cam*.05)/47)*16;ctx.lineTo(x,y)}ctx.lineTo(W,H);ctx.closePath();ctx.fill()}
- }
- ctx.fillStyle=grad(0,0,0,H,[[0,'#081d4024'],[.3,'#ffffff00'],[.62,'#f1ffff00'],[1,'#163d5a82']]);ctx.fillRect(0,0,W,H);
- // Floating dust adds depth without hiding game objects.
- for(let i=0;i<26;i++){let x=((rnd(i+100)*W+clock*(6+i%4)-cam*.06)%W+W)%W;let y=80+rnd(i*3+44)*(H-120)+Math.sin(clock*.7+i)*8;let a=.18+.24*(1+Math.sin(clock*1.5+i))/2;ctx.fillStyle='rgba(255,255,225,'+a+')';ctx.beginPath();ctx.arc(x,y,1+rnd(i)*2,0,Math.PI*2);ctx.fill()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(scene==='game')pauseGame();persist()}});
+window.addEventListener('pagehide',persist);
+
+/* ---------- Partida ---------- */
+function startLevel(i){
+  if(i>saved.unlocked)return;
+  level=i;nivel=construirNivel(i);particles=[];score=opened=llavesUsadas=gemas=primeras=tiempo=cam=camY=clock=mundoT=0;
+  avisoLlave=-9;caidas=0;usadas=new Set();corazones=modo().corazones;
+  const y=nivel.terreno[0].y;checkpoint={x:105,y};
+  player={x:105,y,vx:0,vy:0,grounded:true,dir:1,giro:1,walk:0,sq:0,sqv:0,aire:0,buf:0,inv:0,golpe:0,sobre:null,cortar:false};
+  $('levelName').textContent=worlds[level].name;
+  $('tutorial').classList.remove('hidden');
+  const vertical=innerHeight>innerWidth;
+  $('tutorialText').textContent=[saved.modo==='facil'?'Recoge estrellas y llega a los portales.':'Busca la llave 🗝️ para abrir cada portal.','¡Los champiñones te lanzan muy alto!','Espera a que la plataforma se acerque y salta.','¡Los cristales agrietados se caen! No te pares.','En la Luna saltas mucho más alto.','La gran prueba: usa todo lo aprendido.'][level]+(vertical?' Gira el móvil para ver más camino.':'');
+  updateHUD();show('game');gameState='playing';sound('click');
+  if(i===0)speak('¡Hola Vega! Busca la llave y abre el portal.');
 }
-function drawPlatform(p,w){
- const x=p.x,y=p.y,ww=p.w;const h=p.main?132:49;
- ctx.save();
- // Sculpted island silhouette.
- ctx.beginPath();ctx.moveTo(x,y+3);ctx.quadraticCurveTo(x-7,y+16,x+3,y+38);
- if(p.main){for(let j=0;j<=Math.ceil(ww/73);j++){let rx=Math.min(ww,j*73);ctx.lineTo(x+rx,y+h+Math.sin(j*1.6+p.x)*12)}}else{ctx.quadraticCurveTo(x+ww*.15,y+h,x+ww*.36,y+h+7);ctx.lineTo(x+ww*.7,y+h+3)}
- ctx.quadraticCurveTo(x+ww+6,y+h*.7,x+ww,y+8);ctx.closePath();
- ctx.fillStyle=grad(x,y,x,y+h,[[0,w.earth[0]],[.38,w.earth[1]],[1,'#342b4c']]);ctx.fill();ctx.save();ctx.clip();
- // Rounded facets built into the cliff.
- for(let row=0;row<(p.main?4:2);row++){for(let j=0;j<Math.ceil(ww/42);j++){let k=j+row*100+p.x,rx=x+j*42+(row%2?12:0),ry=y+18+row*31+rnd(k)*4,sw=24+rnd(k+9)*18;ctx.fillStyle=rnd(k+1)>.55?'#ffffff13':'#18162c29';rounded(rx,ry,sw,24,7);ctx.fill();ctx.strokeStyle='#311f2732';ctx.lineWidth=.8;ctx.stroke();}}
- ctx.restore();
- // Thick cushion of grass, intentionally extending past the rock edge.
- ctx.beginPath();ctx.moveTo(x-4,y);ctx.quadraticCurveTo(x-8,y-10,x+12,y-11);ctx.lineTo(x+ww-10,y-11);ctx.quadraticCurveTo(x+ww+9,y-9,x+ww+4,y+1);ctx.lineTo(x+ww+1,y+12);for(let j=Math.ceil(ww/14);j>=0;j--){let rx=Math.min(ww,j*14);ctx.lineTo(x+rx,y+11+6*rnd(j+p.x))}ctx.quadraticCurveTo(x-8,y+12,x-4,y);ctx.closePath();ctx.fillStyle=grad(x,y-12,x,y+18,[[0,w.grass[0]],[.42,w.grass[1]],[1,'#275e58']]);ctx.fill();
- ctx.strokeStyle='#f0ffd28b';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+9,y-9);ctx.lineTo(x+ww-9,y-9);ctx.stroke();
- for(let j=0;j<Math.floor(ww/18);j++){let rx=x+10+j*18+rnd(j+p.x)*7;ctx.strokeStyle=j%3===0?'#d8ffbba0':'#34764950';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(rx,y-5);ctx.lineTo(rx+2,y-9-rnd(j)*4);ctx.stroke()}
- if(p.main){for(let j=0;j<Math.floor(ww/105);j++){let xx=x+30+j*105+rnd(j+p.x)*31;if(gates.some(g=>Math.abs(g.x-xx)<76)||Math.abs(xx-goalX)<110)continue;drawPlant(xx,y-11,j+p.x,w)}}
- ctx.restore();
+function updateHUD(){
+  $('score').textContent=score;$('gatesScore').textContent=opened+'/'+nivel.portales.length;
+  $('gemsScore').textContent=gemas+'/3';
+  const m=modo();$('hearts').innerHTML=m.corazones?Array.from({length:m.corazones},(_,i)=>'<i class="'+(i<corazones?'on':'')+'">♥</i>').join(''):'';
+  $('hearts').classList.toggle('hidden',!m.corazones);$('hearts').setAttribute('aria-label',corazones+' corazones');
+  const tiene=llavesUsadas<nivel.llaves.length&&nivel.llaves[opened]&&nivel.llaves[opened].cogida;
+  $('keyChip').classList.toggle('on',!!tiene);$('keyChip').classList.toggle('hidden',saved.modo==='facil');
 }
-function drawPlant(x,y,seed,w){
- const c=level>=3?'#d0baff':w.grass[0],h=10+rnd(seed)*9;
- ctx.save();ctx.translate(x,y);ctx.strokeStyle=level>=3?'#8681c9':'#377c4d';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,3);ctx.quadraticCurveTo(-3,-8,0,-h);ctx.stroke();
- for(const dir of [-1,1]){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(0,-5);ctx.quadraticCurveTo(dir*15,-14,dir*10,-3);ctx.quadraticCurveTo(dir*5,1,0,-5);ctx.fill()}
- const flower=rnd(seed+50)>.40;if(flower){const col=['#ffd16a','#ffaabd','#ffefcf','#a6f6fe'][Math.floor(rnd(seed+3)*4)];ctx.translate(0,-h);ctx.fillStyle=col;for(let i=0;i<5;i++){const a=i/5*Math.PI*2;ctx.beginPath();ctx.ellipse(Math.cos(a)*3.2,Math.sin(a)*3.2,3.8,3.8,0,0,Math.PI*2);ctx.fill()}ctx.fillStyle='#ed953f';ctx.beginPath();ctx.arc(0,0,2.4,0,Math.PI*2);ctx.fill()}
- ctx.restore()
+function pauseGame(){
+  if(gameState!=='playing')return;gameState='paused';
+  openModal('<div class="reward-art">🌟</div><h2 id="modalTitle">Un pequeño descanso</h2><p>Llevas '+reloj(tiempo)+' en esta isla. Hoy has jugado '+duracion(saved.dias[diaLocal()]||0)+'.</p><div class="modal-actions"><button class="primary" id="resume">Seguir jugando</button><button class="secondary" id="soundToggle">Sonido: '+(saved.sound?'activado':'desactivado')+'</button><button class="secondary" id="restart">Empezar la isla de nuevo</button><button class="secondary" id="exitLevel">Volver a las islas</button></div>',()=>{
+    $('resume').onclick=()=>{closeModal();gameState='playing'};
+    $('soundToggle').onclick=()=>{saved.sound=!saved.sound;persist();$('soundToggle').textContent='Sonido: '+(saved.sound?'activado':'desactivado');if(!saved.sound)stopSpeech();else sound('click')};
+    $('restart').onclick=()=>startLevel(level);
+    $('exitLevel').onclick=()=>{gameState='idle';persist();show('map')}});
 }
-function drawGate(g,i,w){
- const x=g.x,y=g.y;
- ctx.save();ctx.translate(x,y);
- ctx.fillStyle='#193c4380';ctx.beginPath();ctx.ellipse(0,-1,43,9,0,0,Math.PI*2);ctx.fill();
- // Gateway stone pedestal and luminous ring.
- rounded(-37,-6,74,14,7);ctx.fillStyle=grad(0,-7,0,8,[[0,'#c9e6d5'],[1,w.earth[1]]]);ctx.fill();
- if(!g.open){
-  ctx.save();ctx.shadowColor=w.accent;ctx.shadowBlur=19;ctx.fillStyle=grad(-33,-95,33,-7,[[0,'#c6fbff60'],[.45,'#6be8fbb5'],[1,'#9274ee90']]);ctx.beginPath();ctx.moveTo(-26,-6);ctx.lineTo(-26,-50);ctx.arc(0,-50,26,Math.PI,0);ctx.lineTo(26,-6);ctx.closePath();ctx.fill();ctx.restore();
-  ctx.save();ctx.beginPath();ctx.moveTo(-24,-8);ctx.lineTo(-24,-49);ctx.arc(0,-49,24,Math.PI,0);ctx.lineTo(24,-8);ctx.closePath();ctx.clip();
-  for(let j=0;j<8;j++){ctx.strokeStyle='#e3ffff72';ctx.lineWidth=1.4;ctx.beginPath();let dy=((clock*18+j*10)%78);ctx.moveTo(-28,-dy-4);ctx.bezierCurveTo(-7,-dy-18,8,-dy+12,26,-dy-4);ctx.stroke()}ctx.restore();
- }
- ctx.lineCap='round';ctx.lineWidth=14;ctx.strokeStyle='#497d7f';ctx.beginPath();ctx.moveTo(-31,-7);ctx.lineTo(-31,-48);ctx.arc(0,-48,31,Math.PI,0);ctx.lineTo(31,-7);ctx.stroke();ctx.lineWidth=9;ctx.strokeStyle=grad(-30,-75,30,-9,[[0,'#f1f8d9'],[.48,'#a8cbbb'],[1,'#517b85']]);ctx.stroke();ctx.lineWidth=2.2;ctx.strokeStyle=g.open?'#c3f6ac':w.accent;ctx.stroke();
- const cy=-83+Math.sin(clock*2+i)*3;ctx.shadowColor=w.accent;ctx.shadowBlur=12;ctx.fillStyle=grad(0,cy-12,0,cy+12,[[0,'#fffcdb'],[.5,w.accent],[1,'#35adbb']]);ctx.beginPath();ctx.moveTo(0,cy-13);ctx.lineTo(10,cy);ctx.lineTo(0,cy+13);ctx.lineTo(-10,cy);ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#ffffffb0';ctx.lineWidth=1;ctx.stroke();
- if(!g.open){rounded(-29,-118,58,22,10);ctx.fillStyle='#123b52bb';ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 11px Trebuchet MS, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('RETO '+(i+1),0,-107)}
- else{ctx.fillStyle='#dcffcf';ctx.font='bold 17px sans-serif';ctx.textAlign='center';ctx.fillText('✓',0,-43)}
- ctx.restore()
+$('pause').onclick=pauseGame;
+
+/* ---------- Retos ---------- */
+let pregunta=null,resuelta=false,fallos=0,espera=false;
+function gateChallenge(idx){
+  gameState='question';resuelta=false;fallos=0;espera=false;player.vx=0;sound('gate');
+  const q=pregunta=elegirPregunta(level,nivelDe(level),saved.repaso,usadas,saved.unlocked);usadas.add(q.clave);
+  const visual=q.count?q.visual.split(' ').map(v=>'<span class="emoji">'+escapeHtml(v)+'</span>').join(''):escapeHtml(q.visual);
+  const talla=q.visual.length>44?'frase larga':q.visual.length>16&&!q.count?'frase':'';
+  openModal('<div class="modal-head"><span class="lesson-tag">'+(q.repaso?'↻ Repaso':'◆ '+escapeHtml(worlds[q.isla].topic))+'</span><span class="lesson-count">Reto '+(idx+1)+' de '+nivel.portales.length+' · <span class="level-dots" aria-label="Nivel '+q.n+' de 3">'+'★'.repeat(q.n)+'☆'.repeat(3-q.n)+'</span></span></div><h2 id="modalTitle">'+escapeHtml(q.prompt)+'</h2><div class="big-visual '+(q.word?'word ':'')+talla+(q.count&&q.visual.length>30?' muchos':'')+'">'+visual+'</div><button class="speak" id="speakQuestion" aria-label="Escuchar la pregunta">🔊 Escuchar</button><div class="answer-grid">'+q.options.map((o,i)=>'<button class="answer '+(o.length>9?'long':'')+'" data-answer="'+i+'">'+escapeHtml(o)+'</button>').join('')+'</div><div class="question-feedback" id="feedback" aria-live="polite">A la primera ganas 5 estrellas. ¡Piénsalo bien!</div><button class="primary continue hidden" id="continueGame">¡Genial! Seguir jugando</button>',()=>{
+    $('speakQuestion').onclick=()=>{if(!saved.sound){saved.sound=true;persist()}speak(q.say)};
+    $('modalCard').querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>answerQuestion(Number(b.dataset.answer),b));
+    $('continueGame').onclick=()=>abrirPortal(idx);
+  });
+  speak(q.say);
 }
-function drawGoal(w){
- const y=terrain[3].y,x=goalX;
- ctx.save();ctx.translate(x,y);
- ctx.beginPath();ctx.ellipse(0,-2,64,16,0,0,Math.PI*2);ctx.fillStyle='#183d4b80';ctx.fill();
- // A glowing astrolabe tower is the destination.
- const glow=ctx.createRadialGradient(0,-70,0,0,-70,85);glow.addColorStop(0,'#fff9b3a5');glow.addColorStop(1,'#fff6b300');ctx.fillStyle=glow;ctx.fillRect(-90,-160,180,180);
- rounded(-27,-60,54,60,8);ctx.fillStyle=grad(-25,-55,25,0,[[0,'#faf0ce'],[.5,'#acd5cb'],[1,'#50858e']]);ctx.fill();ctx.strokeStyle='#f9fff0';ctx.lineWidth=1.5;ctx.stroke();
- rounded(-38,-10,76,15,7);ctx.fillStyle='#b9ded0';ctx.fill();ctx.strokeStyle='#fff8c7';ctx.stroke();
- ctx.fillStyle='#6d9d9f';rounded(-16,-39,32,31,12);ctx.fill();
- ctx.strokeStyle='#ffe8a3';ctx.lineWidth=6;ctx.beginPath();ctx.arc(0,-78,33,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#bc8b47';ctx.lineWidth=1.5;ctx.stroke();
- ctx.save();ctx.translate(0,-78);ctx.rotate(clock*.25);drawStar(0,0,24,clock);ctx.restore();
- rounded(-24,-132,48,22,10);ctx.fillStyle='#15394eae';ctx.fill();ctx.fillStyle='white';ctx.font='bold 11px Trebuchet MS';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('META',0,-121);ctx.restore();
+function answerQuestion(index,button){
+  if(resuelta||espera||button.disabled)return;
+  const q=pregunta,stats=saved.attempts[q.isla];stats.total++;
+  if(!fallos)stats.preguntas++;
+  if(q.options[index]===q.answer){
+    resuelta=true;stats.correct++;
+    // Dos aciertos seguidos a la primera suben un nivel; un fallo baja medio.
+    if(!fallos){stats.primera++;primeras++;saved.destreza[q.isla]=Math.min(3,saved.destreza[q.isla]+.5);saved.repaso=saved.repaso.filter(c=>c!==q.clave)}
+    const premio=[5,3][fallos]||1;
+    button.classList.add('correct');$('modalCard').querySelectorAll('.answer').forEach(b=>b.disabled=true);
+    $('feedback').className='question-feedback good';$('feedback').textContent=(fallos?'¡Bien, Vega! ':'¡A la primera, Vega! ')+'+'+premio+(premio>1?' estrellas':' estrella');
+    $('continueGame').classList.remove('hidden');$('continueGame').focus({preventScroll:true});$('continueGame').scrollIntoView({block:'nearest'});
+    score+=premio;sound('correct');speak(fallos?'¡Muy bien, Vega!':'¡A la primera! ¡Muy bien, Vega!');
+  }else{
+    if(!fallos){saved.destreza[q.isla]=Math.max(1,saved.destreza[q.isla]-.5);if(!saved.repaso.includes(q.clave))saved.repaso=[...saved.repaso,q.clave].slice(-20)}
+    fallos++;button.classList.add('wrong');button.disabled=true;
+    $('feedback').className='question-feedback hint';$('feedback').textContent='💡 '+q.help;sound('wrong');speak(q.help);
+    // Una pausa corta para leer la pista, en vez de probar botones al azar.
+    espera=true;$('modalCard').classList.add('esperando');setTimeout(()=>{espera=false;$('modalCard').classList.remove('esperando')},1500);
+  }
+  persist();
 }
-function drawPlayer(){
- const p=player;if(!p)return;const x=p.x,y=p.y;
- // Cast soft contact shadow and use a fully illustrated sprite, gently animated.
- let pl=terrain.filter(t=>x>=t.x&&x<=t.x+t.w&&t.y>=y-2).sort((a,b)=>a.y-b.y)[0];if(pl){const dist=Math.max(0,pl.y-y);ctx.fillStyle='rgba(18,45,46,'+(.28-clamp(dist/400,0,.24))+')';ctx.beginPath();ctx.ellipse(x,pl.y-6,19+dist*.045,5+dist*.012,0,0,Math.PI*2);ctx.fill()}
- const bob=p.grounded?Math.sin(p.walk*1.65)*Math.min(3,Math.abs(p.vx)/60):-1;
- const lean=clamp(p.vx/1900,-.17,.17);
- ctx.save();ctx.translate(x,y+bob);ctx.rotate(lean);ctx.scale(p.dir,1);
- const im=art.nilo;
- // Sprite is isolated on transparency; draw full silhouette around feet.
- if(im.complete&&im.naturalWidth){
-  let h=89,w=h*im.naturalWidth/im.naturalHeight;ctx.shadowColor='#17324a78';ctx.shadowBlur=3;ctx.drawImage(im,-w*.49,-h+6,w,h);
- }else{
-  ctx.fillStyle='#ee8d45';ctx.beginPath();ctx.ellipse(-10,-36,25,30,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f7b063';ctx.beginPath();ctx.arc(12,-52,25,0,Math.PI*2);ctx.fill();ctx.fillStyle='#854326';ctx.beginPath();ctx.arc(26,-55,3,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(0,-75,9,0,Math.PI*2);ctx.fill();ctx.fillStyle='#52d4c8';rounded(-16,-26,34,10,5);ctx.fill();
- }
- ctx.restore();
+function abrirPortal(idx){
+  if(!resuelta||gameState!=='question')return;closeModal();
+  const g=nivel.portales[idx];g.open=true;caidas=0;opened++;llavesUsadas++;corazones=modo().corazones;
+  checkpoint={x:g.x+52,y:g.y};Object.assign(player,{x:g.x+40,y:g.y,vy:0,grounded:true,sobre:null,inv:.6});
+  burst(g.x,g.y-55,22,worlds[level].accent);gameState='playing';updateHUD();
 }
-function burst(x,y,n,color){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,spd=40+Math.random()*160;particles.push({x,y,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd-30,life:.5+Math.random()*.55,max:1.04,color,r:1.8+Math.random()*4})}}
-function drawParticles(){for(const p of particles){ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1}
+function finishLevel(){
+  if(gameState!=='playing')return;gameState='complete';
+  const record=!saved.tiempos[level]||tiempo<saved.tiempos[level],primeraVez=!saved.completed[level],m=saved.medallas[level],antes=[...m];
+  saved.plays++;saved.best[level]=Math.max(saved.best[level],score);saved.completed[level]=true;if(record)saved.tiempos[level]=tiempo;
+  m[0]=true;if(primeras===nivel.portales.length)m[1]=true;if(gemas===3)m[2]=true;
+  if(level<5)saved.unlocked=Math.max(saved.unlocked,level+1);persist();
+  sound('win');burst(player.x,player.y-40,55,'#ffee83');
+  openModal('<div class="reward-art">'+worlds[level].medal+'</div><span class="lesson-tag">Isla completada</span><h2 id="modalTitle">'+(level===5?'¡El Reino vuelve a brillar!':'¡Lo has conseguido, Vega!')+'</h2><div class="reward-stats"><div><b>✦ '+score+'</b>Estrellas</div><div><b>⏱ '+reloj(tiempo)+'</b>'+(record&&!primeraVez?'¡Nuevo récord!':'Mejor: '+reloj(saved.tiempos[level]))+'</div></div><div class="medal-list">'+MEDALLAS.map(([e,t],k)=>'<div class="'+(m[k]?'on':'')+'"><i>'+e+'</i><span>'+t+(k===1?' ('+primeras+'/5)':k===2?' ('+gemas+'/3)':'')+'</span>'+(m[k]&&!antes[k]?'<b>¡Nueva!</b>':'')+'</div>').join('')+'</div><div class="modal-actions"><button class="primary" id="nextLevel">'+(level<5?'Siguiente isla':'Ver mi colección')+'</button><button class="secondary" id="again">Jugar otra vez</button><button class="secondary" id="backMap">Volver al mapa</button></div>',()=>{
+    $('nextLevel').onclick=()=>level<5?startLevel(level+1):show('collection');$('again').onclick=()=>startLevel(level);$('backMap').onclick=()=>{gameState='idle';show('map')}});
+  speak(level===5?'¡Has devuelto la luz al Reino de las Estrellas!':'¡Enhorabuena, Vega! Has completado la isla.');
+}
+
+/* ---------- Movimiento ---------- */
+const VEL=270,SALTO=620,GRAV=1500,MUELLE=960; // velocidades en unidades por segundo
+const AGUANTE=.65,REGRESO=3.2;                  // segundos que aguanta un cristal y que tarda en volver
+const COYOTE=.1,MEMORIA=.14;                    // margen para saltar tras el borde y antes de tocar suelo
+const acercar=(v,meta,paso)=>v<meta?Math.min(meta,v+paso):Math.max(meta,v-paso);
+const seHaRoto=t=>t.tipo==='fragil'&&mundoT-t.roto>AGUANTE&&mundoT-t.roto<REGRESO;
+function moverMundo(dt){
+  mundoT+=dt;const r=modo().ritmo,giro=2*Math.PI;
+  for(const t of nivel.terreno)if(t.tipo==='movil'){
+    const s=Math.sin(giro*mundoT*(r<1?r:1+(r-1)*.4)/t.seg),x=t.bx+t.ax*s,y=t.by+t.ay*s;
+    if(player.sobre===t){player.x+=x-t.x;player.y=y}t.x=x;t.y=y;
+  }
+  for(const e of nivel.enemigos)if(!e.muerto){
+    const f=mundoT*r*1.1+e.fase;
+    if(e.vuela){e.y=e.by+Math.sin(f*1.5)*e.amp;e.dir=player.x>e.x?1:-1}
+    else{const antes=e.x;e.x=e.bx+Math.sin(f)*e.rango*.5;e.dir=e.x>=antes?1:-1}
+  }
+}
+// Modo tranquilo: ¿hay un hueco, un escalón o un peligro justo delante?
+function convieneSaltar(p,dir){
+  const g=nivel.portales[opened];if(g&&dir>0&&p.x+24>=g.x-35)return false; // ante un portal no hace falta
+  const x=p.x+dir*24,apoyo=nivel.terreno.some(t=>!seHaRoto(t)&&x>=t.x-8&&x<=t.x+t.w+8&&t.y>=p.y-10&&t.y<p.y+70);
+  const pared=nivel.terreno.some(t=>t.main&&x>t.x&&x<t.x+t.w&&t.y<p.y-10);
+  const peligro=nivel.pinchos.some(s=>Math.abs(s.y-p.y)<12&&Math.abs(s.x-(p.x+dir*30))<s.w/2+10)||nivel.enemigos.some(e=>!e.muerto&&Math.abs(e.y-p.y)<40&&(e.x-p.x)*dir>0&&Math.abs(e.x-p.x)<75);
+  return !apoyo||pared||peligro;
+}
+function saltar(p,v){p.vy=-v;p.grounded=false;p.sobre=null;p.aire=1;p.buf=0;p.sqv=3.4}
+function moverNilo(dt){
+  const p=player,luna=level===4,g=GRAV*(luna?.6:1);
+  p.inv=Math.max(0,p.inv-dt);p.golpe=Math.max(0,p.golpe-dt);
+  const dir=p.golpe>0?0:(input.right?1:0)-(input.left?1:0);
+  // Acelera rápido, frena algo más suave y gira con fuerza; en el aire hay menos control.
+  const gira=dir&&p.vx*dir<0,ritmo=p.grounded?(gira?3400:dir?1900:2300):(gira?2300:dir?1500:p.golpe?0:700);
+  p.vx=acercar(p.vx,dir*VEL,ritmo*dt);
+  if(dir){if(p.grounded&&gira&&Math.abs(p.vx)>150)polvo(p.x,p.y,2,-dir);p.dir=dir}
+  p.aire=p.grounded?0:p.aire+dt;p.buf=Math.max(0,p.buf-dt);
+  if(input.press){p.buf=MEMORIA;input.press=false}
+  const solo=saved.modo==='facil'&&p.grounded&&dir&&convieneSaltar(p,dir);
+  if((p.buf>0||solo)&&p.aire<COYOTE&&p.golpe<=0){saltar(p,SALTO);p.cortar=!solo;sound('jump');polvo(p.x,p.y,5)}
+  // Soltar pronto el botón da un salto más corto.
+  if(p.cortar&&!input.jump&&p.vy<-240){p.vy*=.5;p.cortar=false}
+  if(p.vy>=0)p.cortar=false;
+  const x0=p.x,y0=p.y,enSuelo=p.grounded;
+  p.x=Math.max(32,p.x+p.vx*dt);
+  // Gravedad más suave en lo alto del salto y más fuerte al caer.
+  p.vy=Math.min(900,p.vy+g*(p.vy>0?1.25:Math.abs(p.vy)<70?.7:1)*dt);p.y+=p.vy*dt;
+  p.grounded=false;const antes=p.sobre;p.sobre=null;
+  for(const t of nivel.terreno){ // paredes: solo las del terreno firme
+    if(!t.main||p.x+12<=t.x||p.x-12>=t.x+t.w||y0<=t.y+2)continue;
+    if(p.vy>=0&&p.y-t.y<=12){p.y=t.y;continue} // pequeño bordillo
+    if(p.y>t.y){p.x=x0<t.x+t.w/2?t.x-12.1:t.x+t.w+12.1;p.vx=0}
+  }
+  if(p.vy>=0){
+    let pie=null;
+    for(const t of nivel.terreno)if(!seHaRoto(t)&&p.x+12>t.x&&p.x-12<t.x+t.w&&y0<=t.y+3&&p.y>=t.y&&(!pie||t.y<pie.y))pie=t;
+    if(pie){
+      if(!enSuelo&&p.vy>260){p.sqv=-Math.min(4.5,p.vy/170);polvo(p.x,pie.y,4)}
+      p.y=pie.y;p.vy=0;p.grounded=true;p.sobre=pie;
+      if(pie.tipo==='fragil'&&mundoT-pie.roto>REGRESO)pie.roto=mundoT;
+      const m=nivel.muelles.find(m=>Math.abs(m.x-p.x)<24&&Math.abs(m.y-p.y)<4);
+      if(m){m.t=mundoT;saltar(p,MUELLE);p.cortar=false;p.sqv=6;sound('muelle');burst(m.x,m.y-30,8,'#ffd0c0')}
+    }
+  }
+  if(antes&&!p.grounded&&p.vy>0&&p.aire===0)p.aire=dt;
+  if(p.grounded){const paso=Math.floor(p.walk/Math.PI);p.walk+=dt*Math.abs(p.vx)*.062;if(Math.floor(p.walk/Math.PI)!==paso&&Math.abs(p.vx)>200)polvo(p.x-p.dir*8,p.y,1,p.dir)}
+  // Muelle que estira y aplasta a Nilo, y giro suave al cambiar de lado.
+  p.sqv+=(-p.sq*260-p.sqv*17)*dt;p.sq+=p.sqv*dt;
+  p.giro=dir&&gira?.35:acercar(p.giro,1,dt*7);
+}
+function golpear(desde){
+  const p=player;if(p.inv>0)return;
+  p.inv=1.5;p.golpe=.28;p.vx=(p.x<desde?-1:1)*250;p.vy=-330;p.grounded=false;p.sobre=null;p.aire=1;p.cortar=false;
+  sound('golpe');burst(p.x,p.y-40,8,'#ff8f9f');perderCorazon();
+}
+function perderCorazon(){
+  if(!modo().corazones)return;corazones--;
+  if(corazones<=0){corazones=modo().corazones;score=Math.max(0,score-5);volver();toast('Vuelves al último portal (−5 ✦)',2200)}
+  updateHUD();
+}
+function volver(){
+  Object.assign(player,{x:checkpoint.x,y:checkpoint.y,vx:0,vy:0,grounded:true,sobre:null,inv:1.5,golpe:0,sq:0,sqv:0});burst(player.x,player.y-24,9,'#b7fff0');
+}
+// Modo tranquilo: vuelve al borde del hueco y, a la tercera caída, una burbuja lo lleva al otro lado.
+let caidas=0;
+function rescatar(){
+  const firmes=nivel.terreno.filter(t=>t.main),atras=firmes.filter(t=>t.x<player.x).pop()||firmes[0],delante=firmes.find(t=>t.x>player.x),g=nivel.portales[opened];
+  volver();
+  if(++caidas>=3&&delante){caidas=0;player.x=Math.min(delante.x+45,g?g.x-60:Infinity);player.y=delante.y;toast('¡Una burbuja te ayuda a cruzar! 🫧')}
+  else{player.x=Math.max(checkpoint.x,atras.x+atras.w-110);player.y=player.x===checkpoint.x?checkpoint.y:atras.y;toast('¡Inténtalo otra vez!')}
+}
+function tocarCosas(){
+  const p=player,cy=p.y-36,cerca=(o,dx,dy)=>Math.abs(p.x-o.x)<dx&&Math.abs(cy-o.y)<dy;
+  for(const s of nivel.estrellas)if(!s.taken&&cerca(s,36,46)){s.taken=true;score++;sound('star');burst(s.x,s.y,8,'#ffeb8a');updateHUD()}
+  for(const g of nivel.gemas)if(!g.cogida&&cerca(g,34,48)){g.cogida=true;gemas++;score+=3;sound('gema');burst(g.x,g.y,20,'#ff9ede');updateHUD();toast('¡Gema '+gemas+' de 3! 💎')}
+  for(const k of nivel.llaves)if(!k.cogida&&cerca(k,36,48)){k.cogida=true;sound('llave');burst(k.x,k.y,16,'#ffd24d');updateHUD();if(saved.modo!=='facil')toast('¡Tienes la llave! 🗝️')}
+  for(const e of nivel.enemigos){
+    if(e.muerto||Math.abs(p.x-e.x)>32||p.y<e.y-40||p.y-70>e.y)continue;
+    if(p.vy>40&&p.y<e.y-8){e.muerto=mundoT;score++;saltar(p,430);sound('pisar');burst(e.x,e.y-14,14,COLOR_BICHO[level][0]);updateHUD()}
+    else golpear(e.x);
+  }
+  for(const s of nivel.pinchos)if(Math.abs(p.x-s.x)<s.w/2+5&&p.y>s.y-17&&p.y<s.y+8){golpear(s.x);break}
+  if(p.y>ALTO+90){sound('golpe');if(modo().corazones>0){volver();perderCorazon()}else rescatar()}
+}
 function physics(dt){
- const p=player;
- if(gameState!=='playing')return;
- elapsed+=dt;
- if(elapsed>5||p.x>220){$('tutorial').style.opacity=0;$('tutorial').style.display=elapsed>7?'none':'flex'}
- let dir=(input.right?1:0)-(input.left?1:0);let target=dir*255;
- p.vx+=(target-p.vx)*Math.min(1,dt*11);if(Math.abs(p.vx)<.05)p.vx=0;if(dir)p.dir=dir;
- const standing=terrain.find(t=>t.main&&p.x>=t.x&&p.x<=t.x+t.w&&Math.abs(p.y-t.y)<3);
- const hop=Boolean(saved.assist&&standing&&p.grounded&&((dir>0&&standing.x+standing.w<goalX+100&&standing.x+standing.w-p.x<19)||(dir<0&&standing.x>0&&p.x-standing.x<19)));
- if((hop||input.jump&&!p.jumpLatch)&&p.grounded){p.vy=-555;p.grounded=false;p.jumpLatch=true;sound('jump');burst(p.x,p.y-4,5,'#e1fbd5')}
- if(!input.jump)p.jumpLatch=false;
- const oldY=p.y;
- p.x=Math.max(32,p.x+p.vx*dt);p.vy+=1250*dt;p.y+=p.vy*dt;p.grounded=false;
- if(p.vy>=0){const hits=terrain.filter(t=>p.x+12>=t.x&&p.x-12<=t.x+t.w&&oldY<=t.y+2&&p.y>=t.y).sort((a,b)=>a.y-b.y);if(hits.length){p.y=hits[0].y;p.vy=0;p.grounded=true}}
- if(p.grounded&&Math.abs(p.vx)>15)p.walk+=dt*Math.abs(p.vx)*.10;
- if(p.y>H+70){p.x=checkpoint.x;p.y=checkpoint.y;p.vx=p.vy=0;p.grounded=true;clearInput();toast('¡Inténtalo otra vez!');burst(p.x,p.y-24,9,'#b7fff0')}
- for(const star of stars){if(!star.taken&&Math.abs(p.x-star.x)<35&&Math.abs((p.y-34)-(star.y+Math.sin(clock*2.7+star.phase)*3))<44){star.taken=true;score++;sound('star');burst(star.x,star.y,8,'#ffeb8a');updateHUD()}}
- for(let i=0;i<gates.length;i++){const g=gates[i];if(!g.open&&p.x>=g.x-35){p.x=g.x-35;p.vx=0;gateChallenge(i);break}}
- if(p.x>=goalX-27&&opened===3&&Math.abs(p.y-terrain[3].y)<90)finishLevel();
- const maxCam=Math.max(0,goalX+150-W);const targetCam=clamp(p.x-W*.40,0,maxCam);cam+=(targetCam-cam)*Math.min(1,dt*5.2);
- $('progressBar').style.width=Math.min(100,p.x/goalX*100)+'%';
+  if(gameState!=='playing')return;
+  const p=player;tiempo+=dt;
+  if(tiempo>6||tiempo>3&&p.x>260)$('tutorial').classList.add('hidden');
+  moverMundo(dt);moverNilo(dt);tocarCosas();
+  const i=opened,g=nivel.portales[i];
+  if(g&&p.x>=g.x-35){
+    p.x=g.x-35;p.vx=Math.min(0,p.vx);
+    if(saved.modo==='facil'||nivel.llaves[i].cogida){if(p.grounded||p.y>g.y-60)gateChallenge(i)}
+    else if(tiempo-avisoLlave>2.5){avisoLlave=tiempo;toast('Falta la llave 🗝️ ¡Búscala por arriba!',2200)}
+  }
+  if(opened===nivel.portales.length&&p.x>=nivel.meta-27)finishLevel();
+  // La cámara se adelanta hacia donde mira Nilo y sube cuando él sube.
+  const objetivo=clamp(p.x-W*.42+p.dir*Math.min(70,W*.08),0,Math.max(0,nivel.meta+150-W));
+  cam+=(objetivo-cam)*Math.min(1,dt*4.5);camY+=(clamp(250-p.y,0,260)-camY)*Math.min(1,dt*4);
 }
-function render(){
- if(scene!=='game'||!player)return;
- const w=worlds[level];ctx.setTransform(scale*dpr,0,0,scale*dpr,0,0);ctx.clearRect(0,0,W,H);drawBg(w);ctx.save();ctx.translate(-cam,0);
- // Long, soft shadows and gentle atmospheric perspective.
- for(const p of terrain){if(p.x+p.w<cam-100||p.x>cam+W+100)continue;drawPlatform(p,w)}
- for(const star of stars){if(star.taken||star.x<cam-30||star.x>cam+W+30)continue;drawStar(star.x,star.y+Math.sin(clock*2.7+star.phase)*3,12,clock*2+star.phase)}
- for(let i=0;i<gates.length;i++){const g=gates[i];if(g.x>=cam-75&&g.x<=cam+W+75)drawGate(g,i,w)}
- if(goalX>=cam-100&&goalX<=cam+W+100)drawGoal(w);
- drawPlayer();drawParticles();ctx.restore();
- // Foreground vignette at the bottom, so buttons remain legible.
- ctx.fillStyle=grad(0,H-80,0,H,[[0,'#092c4600'],[1,'#092c4655']]);ctx.fillRect(0,H-80,W,80);
+let relojVisto='';
+function tick(t){
+  requestAnimationFrame(tick); // primero: un error puntual no congela el juego
+  const dt=Math.min(.1,Math.max(0,(t-last)/1000||.016));last=t;if(scene!=='game')return;
+  if(gameState==='playing'||gameState==='question')sumarTiempo(dt);
+  clock+=dt;
+  if(gameState==='playing'){
+    const n=Math.max(1,Math.ceil(dt/.0125));for(let i=0;i<n;i++)physics(dt/n);
+    const r=reloj(tiempo);if(r!==relojVisto)$('timer').textContent=relojVisto=r;
+    $('progressBar').style.width=Math.min(100,player.x/nivel.meta*100)+'%';
+  }
+  for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=160*dt;p.life-=dt}particles=particles.filter(p=>p.life>0);
+  render();
 }
-function tick(t){const dt=Math.min(.12,Math.max(0,(t-last)/1000||.016));last=t;if(scene==='game'){clock+=dt;let remaining=dt;while(remaining>0){const step=Math.min(.016,remaining);physics(step);remaining-=step;}for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=160*dt;p.life-=dt}particles=particles.filter(p=>p.life>0);render()}requestAnimationFrame(tick)}
+refreshHome();
 requestAnimationFrame(tick);

@@ -2,16 +2,16 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#183c48">
 <title>Vega y el Reino de las Estrellas</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <main id="app">
 <section id="home" class="screen home">
   <div class="home-art"></div><div class="home-shade"></div>
-  <div class="topbar"><span class="brand"><span class="brand-star">✦</span> Aventura de Vega</span><button class="round glass" id="soundHome" aria-label="Activar o desactivar sonido">♫</button></div>
+  <div class="topbar"><span class="brand"><span class="brand-star">✦</span> Aventura de Vega</span><button class="round glass" id="soundHome" aria-label="Activar o desactivar sonido">🔊</button></div>
   <div class="home-copy">
     <div class="eyebrow"><span class="tiny-star">✦</span> Una aventura mágica para aprender</div>
     <h1>Vega y el Reino<br><em>de las Estrellas</em></h1>
@@ -25,13 +25,14 @@
 <section id="map" class="screen map hidden">
   <div class="map-backdrop"></div><header class="map-header"><button class="round" data-back="home" aria-label="Volver a inicio">‹</button><div><span class="eyebrow">EL REINO</span><h2>Elige tu próxima aventura</h2></div><div class="map-count" id="mapCount">✦ 0</div></header>
   <div class="world-grid" id="worldGrid"></div>
-  <footer class="map-footer">Las islas se abren al completar la aventura anterior. ¡Puedes repetirlas cuando quieras!</footer>
+  <footer class="map-footer">Las islas se abren al completar la aventura anterior. ¡Repítelas para ganar las 3 medallas!</footer>
 </section>
 <section id="game" class="screen game hidden">
   <canvas id="worldCanvas" role="img" aria-label="Mundo de plataformas de Nilo"></canvas>
-  <div class="game-top"><button class="round glass dark" id="pause" aria-label="Pausar partida">Ⅱ</button><div class="level-pill"><span id="levelName">Prado de las Letras</span><div class="meter"><div id="progressBar"></div></div></div><div class="score-pill"><span class="star-small">✦</span> <b id="score">0</b><span class="hud-sep"></span><span class="gem-small">◆</span><b id="gatesScore">0/3</b></div></div>
-  <div id="tutorial" class="tutorial"><div class="tutorial-icon">↔</div><div><b>¡Vamos, Nilo!</b><span>Muévete y salta para recoger estrellas.</span></div></div>
-  <div class="controls"><div class="move-controls"><button class="control" id="left" aria-label="Mover a la izquierda">‹</button><button class="control" id="right" aria-label="Mover a la derecha">›</button></div><button class="control jump" id="jump" aria-label="Saltar"><span>↑</span><small>SALTO</small></button></div>
+  <div class="game-top"><button class="round glass dark" id="pause" aria-label="Pausar partida">Ⅱ</button><div class="level-pill"><span id="levelName">Prado de las Letras</span><div class="meter"><div id="progressBar"></div></div></div><div class="score-pill"><span class="star-small">✦</span> <b id="score">0</b><span class="hud-sep"></span><span class="gem-small">◆</span><b id="gatesScore">0/5</b></div></div>
+  <div class="game-info"><span class="chip hearts" id="hearts" role="img"></span><span class="chip key" id="keyChip">🗝️</span><span class="chip">💎 <b id="gemsScore">0/3</b></span><span class="chip time" aria-label="Tiempo">⏱ <b id="timer">0:00</b></span></div>
+  <div id="tutorial" class="tutorial"><div class="tutorial-icon">↔</div><div><b>¡Vamos, Nilo!</b><span id="tutorialText"></span></div></div>
+  <div class="controls"><div class="move-controls" id="moveControls"><button class="control" id="left" aria-label="Mover a la izquierda">‹</button><button class="control" id="right" aria-label="Mover a la derecha">›</button></div><button class="control jump" id="jump" aria-label="Saltar"><span>↑</span><small>SALTO</small></button></div>
 </section>
 <section id="collection" class="screen collection hidden">
   <header class="map-header"><button class="round" data-back="home" aria-label="Volver a inicio">‹</button><div><span class="eyebrow">TUS LOGROS</span><h2>El cofre de Vega</h2></div><div class="map-count" id="collectionCount">✦ 0</div></header>
@@ -42,9 +43,12 @@
  <header class="map-header"><button class="round" data-back="home" aria-label="Volver a inicio">‹</button><div><span class="eyebrow">PARA FAMILIAS</span><h2>El progreso de Vega</h2></div></header>
  <div id="parentPanel" class="parent-panel"></div>
 </section>
-<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div id="modalCard" class="modal-card"></div></div>
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div id="modalCard" class="modal-card" tabindex="-1"></div></div>
 <div class="toast hidden" id="toast" aria-live="polite"></div>
 </main>
-<script src="game.js"></script>
+<script src="preguntas.js?v=2"></script>
+<script src="niveles.js?v=2"></script>
+<script src="dibujo.js?v=2"></script>
+<script src="game.js?v=2"></script>
 </body>
 </html>
