@@ -8,6 +8,8 @@ const emoji=e=>svg('<text x="50" y="54" font-size="80" text-anchor="middle" domi
 let atlasFailed=false;
 function obj(nombre){
   const o=todo[nombre];
+  if(o.casaArt)return '<span aria-hidden="true" class="object new-art art-c" style="--sx:'+o.casaArt[0]*100/3+'%;--sy:'+o.casaArt[1]*100+'%"></span>';
+  if(o.art||o.extra){const c=o.art||o.extra;return '<span aria-hidden="true" class="object new-art '+(o.art?'art-b':'art-a')+'" style="--sx:'+c[0]*100/3+'%;--sy:'+c[1]*100/(o.art?3:2)+'%"></span>';}
   if(!o.hoja||atlasFailed)return '<span class="object" aria-hidden="true">'+emoji(o.emoji)+'</span>';
   return '<span aria-hidden="true" class="object asset" data-n="'+esc(nombre)+'" style="--sx:'+o.hoja[0]*100/3+'%;--sy:'+o.hoja[1]*100+'%"></span>';
 }
@@ -34,16 +36,24 @@ const DIB_CASAS={
   colmena:'<path d="M50 0v14" stroke="#7d5232" stroke-width="5"/><g fill="#f2b632" stroke="#c98715" stroke-width="2.5"><rect x="32" y="12" width="36" height="17" rx="8.5"/><rect x="22" y="28" width="56" height="18" rx="9"/><rect x="15" y="45" width="70" height="19" rx="9.5"/><rect x="20" y="63" width="60" height="18" rx="9"/><rect x="31" y="80" width="38" height="14" rx="7"/></g><circle cx="50" cy="57" r="11" fill="#54320f"/><path d="M27 34q8-3 16-2M21 52q6-2 10-2" stroke="#ffe391" stroke-width="3" stroke-linecap="round"/>',
   granja:SUELO+'<path d="M14 46 50 14 86 46V90H14Z" fill="#d6433f"/><path d="M8 48 50 9 92 48" fill="none" stroke="#fff4df" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><rect x="31" y="56" width="38" height="34" fill="#8e2826" stroke="#fff4df" stroke-width="4"/><path d="M31 56 69 90M69 56 31 90" stroke="#fff4df" stroke-width="4"/><circle cx="50" cy="38" r="8" fill="#5b2322" stroke="#fff4df" stroke-width="3"/>'
 };
-const casa=n=>'<span class="object">'+svg(DIB_CASAS[n])+'</span>';
+const casa=n=>{const i=Object.keys(CASAS).indexOf(n);return '<span aria-hidden="true" class="object new-art art-c" style="--sx:'+(i%4)*100/3+'%;--sy:'+Math.floor(i/4)*100+'%"></span>'};
 // Una flor distinta por actividad: [pétalos, color, color interior, forma]
 const FLORES=[[6,'#f0506e','#ffd84a','ancha'],[8,'#ffffff','#ffc531','fina'],[12,'#ffbf26','#8a4f22','fina'],[5,'#ff8fb3','#fff1a6','ancha'],[7,'#8d78ea','#ffe27a','fina'],[5,'#ffc2dc','#f0638f','corazon'],[6,'#ff9447','#7b3f14','ancha'],[9,'#4fb5f0','#fff3b0','fina'],[8,'#c65fd0','#ffe98a','corazon']];
 function flor(t,tallo=true){
-  const [n,c,centro,tipo]=FLORES[t],cy=tallo?32:50,e=tallo?1:1.5;
+  if(tallo)return '<span class="new-flower" style="--hue:'+([0,50,54,332,270,340,36,184,300,67,211,12,315,44,260,116][t]||0)+'deg">'+obj('flor')+'</span>';
+  const [n,c,centro,tipo]=FLORES[t%FLORES.length],cy=tallo?32:50,e=tallo?1:1.5;
   const p={ancha:'<ellipse cx="0" cy="-17" rx="11" ry="14"/>',fina:'<ellipse cx="0" cy="-18" rx="6.5" ry="14"/>',corazon:'<path d="M0-5C-16-16-11-34 0-27 11-34 16-16 0-5Z"/>'}[tipo];
   return svg((tallo?'<path d="M50 34q-5 30 0 64" stroke="#3f9148" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M49 76Q24 74 20 56q24 0 29 20ZM50 84q22 0 28-18-22-2-28 18Z" fill="#5cb45a"/>':'')+
     '<g transform="translate(50 '+cy+') scale('+e+')"><g fill="'+c+'" stroke="#00000022" stroke-width="1">'+Array.from({length:n},(_,i)=>'<g transform="rotate('+i*360/n+')">'+p+'</g>').join('')+'</g><circle r="9" fill="'+centro+'"/><circle cx="-2" cy="-3" r="3" fill="#fff" opacity=".4"/></g>','flor');
 }
 function iconoMapa(id){
+  if(id==='farm')return '<div class="trio">'+obj('gato')+obj('vaca')+obj('pato')+'</div>';
+  if(id==='train')return '<div class="map-train">🚂<i style="--wagon:#ff7777"></i><i style="--wagon:#6ecb75"></i></div>';
+  if(id==='puzzle')return '<div class="map-puzzle">'+obj('conejo')+'<span>✦</span></div>';
+  if(id==='basket')return '<div class="map-basket">🧺'+obj('manzana')+obj('plátano')+'</div>';
+  if(id==='emotions')return '<div class="trio">'+obj('alegre')+obj('triste')+obj('sorprendida')+'</div>';
+  if(id==='music')return '<div class="trio">'+obj('xilófono')+obj('tambor')+obj('campana')+'</div>';
+  if(id==='tidy')return '<div class="trio">'+obj('osito')+obj('libro')+obj('pelota')+'</div>';
   if(id==='colors')return '<div class="swatches">'+['rojo','amarillo','azul'].map(c=>'<span class="swatch" style="--fill:'+COLORES[c].hex+'"></span>').join('')+'</div>';
   const tres={shapes:[shape('círculo','#ef8e88'),shape('triángulo','#f5c83c'),shape('cuadrado','#5caee6')],numbers:['#e77b76','#4b98e2','#68a75d'].map((c,i)=>'<span class="numeral" style="color:'+c+'">'+(i+1)+'</span>'),balloons:['rojo','amarillo','azul'].map(c=>globo(COLORES[c].hex))}[id];
   if(tres)return '<div class="trio">'+tres.join('')+'</div>';

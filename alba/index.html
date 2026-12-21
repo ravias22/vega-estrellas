@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#4a9b70">
-<meta name="description" content="Aprende jugando con Nilo: colores, formas, animales, números, globos y parejas.">
+<meta name="description" content="Aprende jugando con Nilo: 16 juegos de descubrimiento y un jardín interactivo.">
 <title>Alba y el Jardín Mágico</title>
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="assets/icono-180.png">
@@ -12,7 +12,11 @@
 <meta name="apple-mobile-web-app-title" content="Alba">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="preload" as="image" href="assets/jardin.webp">
+<link rel="preload" as="image" href="assets/prado.webp">
+<link rel="preload" as="image" href="assets/luna.webp">
+<link rel="stylesheet" href="style.css?v=4.1">
+<link rel="stylesheet" href="expansion.css?v=4.1">
 </head>
 <body>
 <main id="app">
@@ -55,6 +59,7 @@
 <section class="screen garden hidden" id="garden">
   <header class="screen-header"><button class="round" data-back="home" aria-label="Volver al inicio">‹</button><div><h2>Mi jardín de Alba</h2><p id="gardenText">Toca las flores: ¡suenan!</p></div><b class="garden-count" id="gardenCount">🌼 0</b><button class="round" data-sound aria-label="Activar o desactivar sonido">🔊</button></header>
   <div class="garden-scene" id="gardenScene"></div>
+  <div id="gardenTools" class="garden-tools"></div>
   <div class="garden-footer"><button class="round" id="gardenPrev" aria-label="Jardín anterior">‹</button><span id="gardenPage"></span><button id="gardenPlay" class="primary">¡A jugar!</button><button class="round" id="gardenNext" aria-label="Jardín siguiente">›</button></div>
 </section>
 <section class="screen family hidden" id="parents">
@@ -64,8 +69,9 @@
 <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div id="modalInner" class="modal-inner"></div></div>
 <div id="aviso" class="aviso hidden" role="status"></div>
 </main>
-<script src="datos.js?v=3"></script>
-<script src="dibujos.js?v=3"></script>
-<script src="game.js?v=3"></script>
+<script src="datos.js?v=4.1"></script>
+<script src="dibujos.js?v=4.1"></script>
+<script src="expansion.js?v=4.1"></script>
+<script src="game.js?v=4.1"></script>
 </body>
 </html>
