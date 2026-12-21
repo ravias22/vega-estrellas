@@ -1,23 +1,38 @@
-ALBA Y EL JARDÍN MÁGICO · versión 3
-Juego web para 3 a 5 años, sin servidor, instalación ni dependencias.
-Se publica con GitHub Pages en la carpeta /alba/ de la rama main.
+ALBA Y EL JARDÍN MÁGICO — versión 4 (21/12/2026)
 
-ARCHIVOS
-  index.html   Estructura de las pantallas
-  style.css    Aspecto
-  datos.js     Contenido: aquí se añaden animales, frutas o colores
-  dibujos.js   Imágenes dibujadas por código (casas, flores, globos)
-  game.js      Guardado, voz, pantallas y reglas
-  assets/      Ilustraciones
+Actualización sobre la versión 96603bf9f06ecc753875d4b1eac6c0c1bb2ac941 de
+ravias22/vega-estrellas/main/alba.
 
-PARA PROBARLO EN TU ORDENADOR
-  Abre una terminal en esta carpeta, ejecuta:  python -m http.server 8000
-  y entra en http://localhost:8000
+PUBLICACIÓN
+1. Descomprime el ZIP en la raíz de tu copia del repositorio vega-estrellas.
+2. Sobrescribe los archivos de alba/ y conserva todo el resto del repositorio.
+3. Revisa git diff, añade alba/, haz commit y push a main.
+   Alternativa: desde GitHub, entra en alba/ y sube los archivos y assets
+   manteniendo sus rutas. NO subas el ZIP sin descomprimir ni dupliques alba/alba.
+4. Abre https://ravias22.github.io/vega-estrellas/alba/ y recarga.
+5. Tras la primera carga completa online el service worker guarda los archivos
+   para jugar sin red, en navegadores compatibles. La voz española del sistema
+   puede depender de la conexión; el juego tiene pistas visuales.
 
-AL PUBLICAR UN CAMBIO
-  Sube el número de ?v=3 en index.html, para que los navegadores
-  no sigan usando los archivos antiguos.
+DATOS
+Se utiliza la misma clave localStorage. Las flores, niveles y estadísticas
+anteriores se conservan; los siete juegos nuevos y las nuevas instalaciones
+empiezan en nivel 1. El jardín usa índices en base 36 (compatibles con 0–8).
+No borres los datos del navegador si quieres conservar los progresos.
+Todo queda en el dispositivo: no hay anuncios ni servidores de registro.
 
-El progreso se guarda solo en cada navegador. La voz depende de que el
-dispositivo tenga una en español; si no la hay, se enseña siempre el
-dibujo de muestra. La web es pública y muestra el nombre de pila Alba.
+CONTENIDO
+16 actividades, dificultad adaptativa independiente, nuevos atlas de ilustración
+3D, macetas para plantar y regar, premios decorativos y mascotas, Nilo interactivo.
+Los sonidos musicales se sintetizan con Web Audio. La narración usa la voz
+española del navegador. La granja sonora utiliza onomatopeyas narradas (miau, guau, etc.):
+no se han podido incorporar las grabaciones naturales en este paquete.
+Si incorporas MP3 de uso permitido en assets/audio/ (nombre español exacto),
+añade sus identificadores a REAL_ANIMALS en expansion.js y sus rutas al
+listado FILES de sw.js, cambiando también el nombre de la caché.
+
+VALIDACIÓN
+Se han probado las siete nuevas actividades en Chrome, la concesión de flores,
+la persistencia del jardín y el desbloqueo del conejo. Se han comprobado por
+código los cuatro niveles de las 16 actividades, la migración de la v3 y las
+rutas de precaché. Pendiente comprobar modo avión y gestos en iPhone físico.

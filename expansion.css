@@ -1,0 +1,125 @@
+/* Nuevos atlas ilustrados: todas las celdas cuadradas y sin deformaciones. */
+.object.new-art{background-repeat:no-repeat;background-position:var(--sx) var(--sy);background-size:400% 300%;aspect-ratio:1}
+.object.art-a{background-image:url(assets/animales-3d.webp)}
+.object.art-b{background-image:url(assets/juguetes-3d.webp);background-size:400% 400%}
+.new-flower{display:block;width:100%;aspect-ratio:1;filter:hue-rotate(var(--hue)) drop-shadow(0 3px 4px #163a3255)}
+.new-flower .object{width:100%;height:auto;aspect-ratio:1}
+.map-train{display:flex;align-items:end;gap:3px;font-size:clamp(2rem,7vw,5rem)}
+.map-train i{display:block;height:35px;width:42px;border-radius:10px;background:var(--wagon);box-shadow:inset 0 7px 8px #fff5,0 6px 0 #465f5488}
+.map-puzzle{position:relative;width:52%;height:90%;background:#fff8;border:3px solid #fff;border-radius:20px;box-shadow:0 6px 0 #ba9c8460}
+.map-puzzle .object{width:90%;height:95%;background-size:400% 200%}.map-puzzle span:last-child{position:absolute;right:5%;top:5%;color:#e2af45;font-size:1.6rem}
+.map-basket{position:relative;font-size:clamp(3.2rem,9vw,6.5rem);height:90%;line-height:1.3}
+.map-basket .object{position:absolute;top:-10%;width:55%;height:58%;left:-10%}.map-basket .object:last-child{left:60%;transform:rotate(12deg)}
+/* Nuevos juegos: mismos botones grandes del juego, pero con interacción física. */
+.task[data-tipo=farm] .target,.task[data-tipo=emotions] .target{height:clamp(65px,9vw,110px)}
+.expansion-target{height:auto;min-height:62px;margin-block:8px;max-width:100%}
+.sound-animal{height:clamp(62px,11vw,100px);aspect-ratio:1;border:3px solid white;box-shadow:0 4px 0 #97c5bb;background:linear-gradient(#e1fff5,#c5ebe5);border-radius:24px;padding:2px;color:#245b54;font-size:2.5rem}
+.sound-animal .object{height:100%;width:100%}
+.match-slots{display:grid;grid-template-columns:repeat(var(--pcols,4),minmax(0,1fr));gap:7px;width:100%;max-width:420px;justify-content:center}
+.match-slots:has(.match-slot:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+.match-slots:has(.match-slot:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+.match-slot,.match-piece{position:relative;display:grid;place-items:center;min-height:60px;border-radius:17px;padding:7px;min-width:0;background:#f7ecd0;box-shadow:inset 0 3px 7px #b19d6440;border:3px dashed #caaf77;touch-action:none}
+.match-slot{height:clamp(57px,9vw,98px)}
+.match-piece{height:clamp(76px,11vw,125px);background:linear-gradient(#fff,#eaf5e8);border:3px solid #bdd6bc;box-shadow:0 5px 0 #a9c5a5}
+.match-piece.selected{border-color:#e4b943;background:#fff2b0;box-shadow:0 5px 0 #c8a342}
+.match-piece.placed,.option.placed{opacity:.22;transform:scale(.88)}
+.match-slot.filled{background:#e8ffdc;border-color:#7cbd76;box-shadow:0 3px 0 #91c58d}
+.match-piece.held,.tidy-toy.held{position:relative;z-index:20;opacity:.95;transition:none;touch-action:none;filter:drop-shadow(0 5px 5px #253c3266)}
+.shake{animation:niega .45s}
+.wagon{display:block;position:relative;width:95%;height:65%;border-radius:13px 13px 6px 6px;background:linear-gradient(155deg,#fff5,transparent 58%),var(--wagon);box-shadow:inset 0 -7px 0 #0002,inset 0 5px 0 #fff4,0 4px 0 #41635355}
+.wagon i,.wagon b{position:absolute;bottom:-12%;height:36%;aspect-ratio:1;border:3px solid #6f6157;background:#f6dfa5;border-radius:50%;box-shadow:0 2px 0 #493b34;left:8%}.wagon b{left:auto;right:8%}
+.wagon-ghost{opacity:.48;outline:2px solid var(--wagon)}
+.puzzle-target{min-height:0;height:auto}.puzzle-target .match-slots{max-width:235px;gap:3px;grid-template-columns:repeat(var(--pcols),1fr)!important}
+.puzzle-tile{background:var(--pic) var(--px) var(--py)/var(--pw) var(--ph) no-repeat;width:100%;height:100%;border-radius:5px;display:block;box-shadow:0 2px 4px #284d4955}
+.puzzle-hint{opacity:.35}
+.puzzle-target .match-slot{padding:1px;height:clamp(48px,7vw,72px);border-radius:7px}
+.task[data-tipo=puzzle] .match-piece{padding:4px;height:clamp(63px,9vw,105px);border-radius:11px}
+.basket-target{display:flex;gap:16px;justify-content:center;align-items:center;width:100%;height:63px}
+.shopping-list{display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:3px 9px;height:100%}
+.shopping-list .object{width:58px;height:58px}
+.shopping-list .numeral{font-size:2rem}
+.basket-count{font-size:clamp(1.5rem,5vw,2.4rem);white-space:nowrap}
+.basket-count b{font-size:1.1rem;color:#315d52}
+.basket-options{--cols:3!important;gap:8px}
+.basket-options .option{height:clamp(70px,12vw,110px);padding:4px;gap:2px}
+.music-sequence{display:flex;gap:5px;align-items:center;justify-content:center}
+.music-note{width:clamp(44px,9vw,68px);aspect-ratio:1;display:grid;place-items:center;border-radius:13px;border:2px solid #dbd3ad;background:#fff}
+.music-note.played{background:#daf9c7;border-color:#72c167}
+.music-note .object{width:90%;height:90%}.option.playing{border-color:#f5bc3d;background:#fff0a5;transform:translateY(-5px);box-shadow:0 6px 0 #d9ac51,0 0 17px #ffd957}
+.tidy-toy{height:clamp(64px,12vw,102px);aspect-ratio:1;display:grid;place-items:center;touch-action:none;border-radius:18px;background:#fff;box-shadow:0 4px 0 #dec892}
+.box-icon{font-size:clamp(2.2rem,6vw,4.7rem)}.subtle-guide{border-color:#efcd64}
+.stage-hero.talking img{animation:niloTalk .36s ease-in-out infinite alternate;transform-origin:50% 85%}
+.stage-hero.dancing img{animation:niloDance .42s ease-in-out 4;transform-origin:center 85%}
+@keyframes niloTalk{0%{transform:rotate(-1.6deg) scale(1)}100%{transform:rotate(1.2deg) scale(1.025,.99)}}@keyframes niloDance{0%,100%{transform:rotate(-8deg) translateY(0)}50%{transform:rotate(8deg) translateY(-13px)}}
+/* Jardín: zona superior para mascotas y decoraciones; 3 macetas personales abajo. */
+.garden-nilo{position:absolute;left:39%;top:6%;width:24%;height:39%;border:0;padding:0;background:transparent;z-index:8;animation:idle 4s infinite ease-in-out}
+.garden-nilo img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 4px #233c3466)}
+.garden-heart{position:absolute;right:6%;top:0;color:#ff84a9;font-size:2rem;opacity:0;pointer-events:none}
+.garden-nilo.happy{animation:niloDance .42s 3}.garden-nilo.happy .garden-heart{animation:heartFloat 1.5s ease-out}
+@keyframes heartFloat{0%{opacity:1;transform:translateY(0) scale(.5)}40%{opacity:1;transform:translateY(-25px) scale(1.2)}100%{opacity:0;transform:translateY(-60px)}}
+.personal-pots{position:absolute;left:5%;right:5%;bottom:1%;z-index:10;display:flex;justify-content:center;gap:10px;pointer-events:none}
+.garden-pot{pointer-events:auto;background:linear-gradient(#fff8e4ed,#f8dfaae8);border:2px solid #fff;border-radius:18px;box-shadow:0 4px 0 #a67e5266;display:flex;flex-direction:column;align-items:center;justify-content:center;width:clamp(68px,12vw,100px);height:clamp(63px,13vh,106px);padding:2px;color:#79522c}
+.garden-pot>span{display:grid;place-items:center;height:67%;font-size:clamp(1.8rem,5vw,3rem)}.garden-pot .new-flower{height:70%;width:auto;aspect-ratio:1}.garden-pot small{font-size:clamp(.65rem,1.9vw,.86rem)}.garden-pot.grown{background:#e7ffcfed}
+.garden-thing{position:absolute;background:transparent;width:clamp(54px,17%,160px);aspect-ratio:1;padding:0;z-index:5;filter:drop-shadow(0 3px 4px #24473566)}
+.garden-thing .object{width:100%;height:100%}
+.pet-wander{animation:petWander 7s ease-in-out infinite alternate}
+@keyframes petWander{0%,100%{transform:translateX(-8px) rotate(-2deg)}45%{transform:translateX(15px) translateY(-5px) rotate(3deg)}}
+.bloomed{animation:bloom .5s ease-out!important}
+.garden-tools{flex:none;padding:9px 0 0;text-align:center;max-width:1200px;width:100%;margin:auto}
+.care-actions{display:flex;justify-content:center;gap:8px}
+.care-button{position:relative;background:#fff9e4;border:2px solid #fff;border-radius:15px;box-shadow:0 3px 0 #abc396;color:#386b57;font-size:clamp(.75rem,2vw,1.05rem);padding:7px 13px;min-height:44px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
+.care-button span{font-size:1.3em}.care-button i{position:absolute;right:-5px;top:-6px;background:#f9ce49;color:#92580e;border-radius:50%;padding:1px 5px}
+.garden-unlock{margin:8px 0 0;font-size:.8rem;color:#3e6654}
+.garden-footer{padding-top:8px}
+.decoration-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:46vh;overflow-y:auto;padding:5px}
+.decoration-option{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:#eaf8dc;border:2px solid #cce4b8;border-radius:15px;padding:6px;color:#36594e}
+.decoration-option .object{width:clamp(42px,10vw,83px);height:auto;aspect-ratio:1}
+.decoration-option small{font-size:.72rem}.decoration-option:disabled{opacity:.5;filter:saturate(.6)}.decoration-option.on{background:#cbf5ba;border-color:#83bc6c}
+@media(orientation:portrait){
+  .task[data-tipo=train] .options,.task[data-tipo=puzzle] .options{grid-template-columns:repeat(var(--cols),minmax(0,1fr))!important}
+  .task[data-tipo=train] .match-piece,.task[data-tipo=puzzle] .match-piece{height:74px;padding:4px}
+  .task[data-tipo=basket] .basket-options .option{height:82px}
+  .game:has(.task[data-tipo=puzzle]) .stage,.game:has(.task[data-tipo=basket]) .stage,.game:has(.task[data-tipo=music]) .stage{max-height:25vh}
+  .game:has(.task[data-tipo=puzzle]) .stage-hero,.game:has(.task[data-tipo=basket]) .stage-hero,.game:has(.task[data-tipo=music]) .stage-hero{height:68%}
+  #garden .screen-header{gap:7px}#garden .screen-header h2{font-size:1.2rem}#garden .screen-header p{font-size:.72rem}
+  .garden-count{padding:7px;font-size:1rem}#garden .screen-header .round{width:38px;height:38px}
+  .care-button{padding:6px 9px}.garden-nilo{width:35%;left:33%}.garden-thing{width:25%}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .expansion-target{min-height:42px;margin-block:4px}.match-piece{height:62px}.match-slot{height:50px}
+ .task[data-tipo=puzzle] .match-piece{height:53px}.puzzle-target .match-slot{height:43px}.puzzle-target .match-slots{max-width:165px}
+ .basket-options .option{height:65px}.basket-target{height:42px}.shopping-list .object{width:38px;height:38px}
+ .music-note{width:39px}.sound-animal{height:52px}.garden-pot{height:52px}.garden-tools{padding-top:5px}.garden-unlock{margin:3px 0}.care-button{min-height:32px;padding:3px 8px}
+}
+.object.art-c{background-image:url(assets/casas-3d.webp);background-size:400% 200%}
+.stage-hero.talking img,.stage-hero.dancing img{visibility:hidden}
+.stage-hero.talking::after,.stage-hero.dancing::after{content:"";position:absolute;inset:auto 0 0;margin:auto;max-width:100%;height:100%;aspect-ratio:1;background:url(assets/nilo-poses.webp) 100% center/300% 100% no-repeat;filter:drop-shadow(0 10px 6px #0f373a70)}
+.stage-hero.talking::after{animation:poseTalk .42s steps(1,end) infinite}
+.stage-hero.dancing::after{animation:poseDance .42s steps(1,end) infinite}
+@keyframes poseTalk{0%{background-position:100% center;transform:rotate(-1deg)}50%{background-position:100% center;transform:rotate(2deg)}}
+@keyframes poseDance{0%{background-position:0% center;transform:rotate(-3deg)}50%{background-position:50% center;transform:translateY(-13px) rotate(4deg)}}
+.garden-nilo.happy img{visibility:hidden}
+.garden-nilo.happy::after{content:"";position:absolute;inset:0;background:url(assets/nilo-poses.webp) 0% center/300% 100% no-repeat;aspect-ratio:1;max-width:100%;margin:auto;animation:poseDance .42s steps(1,end) 3}
+@media(prefers-reduced-motion:reduce){.stage-hero.talking img,.stage-hero.dancing img,.garden-nilo.happy img{visibility:visible}.stage-hero.talking::after,.stage-hero.dancing::after,.garden-nilo.happy::after{display:none}}
+
+.game-art{background-image:var(--stage-image,url(assets/jardin.webp)),url(assets/jardin.webp)}
+.garden-nilo{top:26%;height:43%}
+.basket-options.n2{--cols:2!important}
+.basket-filled{position:absolute;display:flex;left:0;top:-6px;max-width:80%;gap:0;pointer-events:none}
+.basket-count{position:relative;padding-top:7px}.basket-filled .object{width:24px;height:24px;margin-right:-7px}
+.box-icon{position:relative;display:grid;place-items:center;min-width:60px;height:100%}.box-icon .object{position:absolute;width:55%;height:55%;top:0;right:-6%;filter:drop-shadow(0 1px 2px #334e4555)}
+.puzzle-target .match-slot{aspect-ratio:var(--piece-ratio);height:auto;max-height:76px}
+.task[data-tipo=puzzle] .match-piece{justify-self:center;width:100%;max-width:110px}
+.task[data-tipo=puzzle] .puzzle-tile{width:auto;height:100%;max-width:100%;aspect-ratio:var(--ratio)}
+@media(orientation:portrait){.puzzle-target .match-slots{max-width:186px}.puzzle-target .match-slot{max-height:58px}.task[data-tipo=puzzle] .match-piece{max-width:90px}}
+@media(max-height:500px) and (orientation:landscape){.puzzle-target .match-slot{max-height:43px}.task[data-tipo=puzzle] .match-piece{max-width:74px}}
+/* On very small phones, retain access to every control rather than clipping the task. */
+@media(max-height:680px) and (orientation:portrait){
+  .game{overflow-y:auto}
+  .adventure{max-height:none;min-height:min-content;flex:1 0 auto}
+  .game .stage{max-height:23vh;min-height:78px}
+  .game .stage-hero{height:74%}
+  .task{flex:none;padding:10px}
+  .garden-footer .primary{min-height:44px;padding:8px 18px;font-size:1rem}
+  .care-button{min-height:38px}
+}

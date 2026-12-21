@@ -9,7 +9,7 @@ const POR_RONDA=4;
 /* ---------- Guardado ---------- */
 const dataKey='alba-jardin-magico-2026-v1'; // misma clave que la primera versión: conserva las flores
 const ficha=()=>({flowers:0,rounds:0,tries:0,correct:0,preguntas:0,primera:0,nivel:NIVEL_INICIAL,racha:0}); // racha: rondas flojas seguidas
-const defaults=()=>({version:3,sound:true,flowers:0,rounds:0,jardin:'',topics:Object.fromEntries(worlds.map(w=>[w.id,ficha()]))});
+const defaults=()=>({version:4,sound:true,flowers:0,rounds:0,jardin:'',custom:{plants:[0,0,0],decor:[],pets:[],care:0},topics:Object.fromEntries(worlds.map(w=>[w.id,ficha()]))});
 let saved=defaults();
 try{
   const s=JSON.parse(localStorage.getItem(dataKey)||'null');
@@ -19,9 +19,14 @@ try{
     for(const w of worlds)if(s.topics[w.id])for(const k in ok.topics[w.id])if(s.topics[w.id][k]!==undefined)ok.topics[w.id][k]=num(s.topics[w.id][k]);
     for(const w of worlds){const t=ok.topics[w.id];t.nivel=Math.min(NIVEL_MAX,Math.max(1,t.nivel));
       // Las partidas anteriores a esta versión empiezan, como mínimo, en el nivel inicial nuevo.
-      if(s.version!==3){t.nivel=Math.max(NIVEL_INICIAL,t.nivel);t.racha=0}}
+      if(s.version<3){t.nivel=Math.max(NIVEL_INICIAL,t.nivel);t.racha=0}}
     // El jardín es una lista de flores: una cifra por flor, con el número de su actividad.
-    ok.jardin=typeof s.jardin==='string'?s.jardin.replace(/[^0-8]/g,''):worlds.map((w,i)=>String(i).repeat(Math.min(400,ok.topics[w.id].flowers))).join('');
+    ok.jardin=typeof s.jardin==='string'?s.jardin.replace(/[^0-9a-f]/g,''):worlds.map((w,i)=>i.toString(36).repeat(Math.min(400,ok.topics[w.id].flowers))).join('');
+    if(s.custom&&typeof s.custom==='object'){
+      ok.custom.plants=[0,1,2].map(i=>Math.min(2,num(s.custom.plants?.[i])));
+      for(const key of ['decor','pets'])ok.custom[key]=Array.isArray(s.custom[key])?s.custom[key].filter(x=>typeof x==='string').slice(0,8):[];
+      ok.custom.care=num(s.custom.care);
+    }
     saved=ok;
   }
 }catch{}
@@ -38,9 +43,9 @@ const hasta=(lista,nivel)=>Object.keys(lista).filter(k=>lista[k].desde<=nivel);
 let context;
 function notas(lista,paso=.085,vol=.075){if(!saved.sound)return;try{context=context||new (window.AudioContext||window.webkitAudioContext)();if(context.state==='suspended')context.resume().catch(()=>{});lista.forEach((f,i)=>{const a=context.createOscillator(),g=context.createGain(),t=context.currentTime+paso*i;a.type='sine';a.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.21);a.connect(g);g.connect(context.destination);a.start(t);a.stop(t+.23)})}catch{}}
 const chime=k=>notas({tap:[550],correct:[523,659,784,1047],finish:[523,659,784,1047,1318],gentle:[440,391],pop:[900,320],crece:[392,523,659]}[k]||[500],k==='pop'?.04:.085);
-function stopSpeech(){try{window.speechSynthesis?.cancel()}catch{}}
+function stopSpeech(){stopAnimal();niloAnim('');try{window.speechSynthesis?.cancel()}catch{}}
 const voces=()=>{try{return window.speechSynthesis?window.speechSynthesis.getVoices():[]}catch{return[]}};
-function speak(str){if(!saved.sound||!('speechSynthesis' in window))return;try{stopSpeech();const u=new SpeechSynthesisUtterance(str);u.lang='es-ES';u.rate=.8;u.pitch=1.12;const l=voces(),v=l.find(v=>v.lang.toLowerCase().replace('_','-')==='es-es')||l.find(v=>v.lang.toLowerCase().startsWith('es'));if(v)u.voice=v;window.speechSynthesis.speak(u)}catch{}}
+function speak(str){if(!saved.sound||!('speechSynthesis' in window))return;try{stopSpeech();const u=new SpeechSynthesisUtterance(str);u.lang='es-ES';u.rate=.8;u.pitch=1.12;const l=voces(),v=l.find(v=>v.lang.toLowerCase().replace('_','-')==='es-es')||l.find(v=>v.lang.toLowerCase().startsWith('es'));if(v)u.voice=v;u.onstart=()=>niloAnim('talk');u.onend=()=>niloAnim('');u.onerror=e=>{niloAnim('');if(e.error==='canceled'||e.error==='interrupted')return;if(scene==='game'&&phase==='question'){const q=questions[idx];if(q?.tipo==='farm')sample('<button class="sound-animal" aria-label="Escuchar el sonido">'+obj(q.answer)+'</button>');else if(q?.tipo==='emotions')sample('<span class="sample">'+obj(q.answer)+'</span>');else if(q&&!NUEVOS.includes(q.tipo)&&q.tipo!=='parejas'){q.muestra=true;ponerMuestra(q)}}};window.speechSynthesis.speak(u)}catch{}}
 // Sin voz en español no tendría ninguna pista: en ese caso se enseña siempre la muestra.
 function hayVoz(){if(!saved.sound||!('speechSynthesis' in window))return false;const l=voces();return !l.length||l.some(v=>v.lang.toLowerCase().startsWith('es'))}
 try{window.speechSynthesis?.getVoices()}catch{}
@@ -51,13 +56,13 @@ function clearTimer(){clearTimeout(timer);timer=null}
 function closeModal(){$('modal').classList.add('hidden');$('modalInner').innerHTML=''}
 function modal(html,bind){$('modalInner').innerHTML=html;$('modal').classList.remove('hidden');if(bind)bind()}
 function show(id){
-  clearTimer();stopSpeech();closeModal();scene=id;if(id!=='game')phase='idle';
+  clearTimer();stopSpeech();closeModal();scene=id;if(id!=='game'){phase='idle';$('stageHero').classList.remove('talking','dancing')};
   for(const s of document.querySelectorAll('.screen'))s.classList.toggle('hidden',s.id!==id);
   if(id==='home')$('homeCount').textContent=saved.flowers;
   if(id==='map')renderMap();if(id==='garden')renderGarden();if(id==='parents')renderParents();updateSound();
 }
 function updateSound(){document.querySelectorAll('[data-sound]').forEach(b=>{b.textContent=saved.sound?'🔊':'🔇';b.setAttribute('aria-pressed',String(saved.sound));b.setAttribute('aria-label',saved.sound?'Desactivar sonido':'Activar sonido')})}
-function toggleSound(){saved.sound=!saved.sound;persist();updateSound();if(!saved.sound)stopSpeech();else if(scene==='game'&&phase==='question')repetir();else chime('tap')}
+function toggleSound(){saved.sound=!saved.sound;persist();updateSound();if(!saved.sound){stopSpeech();if(scene==='game'&&phase==='question'){const q=questions[idx];if(q.tipo==='farm'||q.tipo==='music')q.replay();else if(q.tipo==='emotions')sample('<span class="sample">'+obj(q.answer)+'</span>');else if(!NUEVOS.includes(q.tipo)&&q.tipo!=='parejas')ponerMuestra(q)}}else if(scene==='game'&&phase==='question')repetir();else chime('tap')}
 function renderMap(){
   $('mapGrid').innerHTML=worlds.map((w,i)=>{const t=saved.topics[w.id];return '<button data-world="'+i+'" class="map-card" style="--tint:'+w.tint+';--edge:'+w.edge+'" aria-label="Jugar a '+esc(w.title)+', nivel '+t.nivel+'"><span class="map-item">'+iconoMapa(w.id)+'</span><span class="map-title">'+esc(w.title)+'</span><span class="map-level" aria-hidden="true">'+'★'.repeat(t.nivel)+'<i>'+'★'.repeat(NIVEL_MAX-t.nivel)+'</i></span></button>'}).join('');
   $('mapGrid').querySelectorAll('[data-world]').forEach(b=>b.onclick=()=>{chime('tap');startRound(Number(b.dataset.world))});
@@ -99,11 +104,12 @@ function renderGarden(nuevas=0){
     // Se reparten salteadas por cuatro filas; las de delante son más grandes.
     const hueco=k*11%POR_PARCELA,fila=Math.floor(hueco/9),col=hueco%9,s=ini+k;
     const x=1.5+col*9.7+(fila%2)*3+azarFijo(s)*2,y=3+(3-fila)*13+azarFijo(s+99)*4,tam=[8,9.5,11,12.5][fila],nueva=ini+k>=total-nuevas;
-    return '<button class="planta'+(nueva?' nueva':'')+'" data-t="'+t+'" aria-label="Flor de '+esc(worlds[t].title)+'" style="left:'+x.toFixed(1)+'%;bottom:'+y.toFixed(1)+'%;width:'+tam+'%;z-index:'+(fila+1)+';--retraso:'+(nueva?.5+(ini+k-(total-nuevas))*.75:0)+'s">'+flor(Number(t))+'</button>'}).join('')+
+    return '<button class="planta'+(nueva?' nueva':'')+'" data-t="'+t+'" aria-label="Flor de '+esc(worlds[parseInt(t,36)].title)+'" style="left:'+x.toFixed(1)+'%;bottom:'+y.toFixed(1)+'%;width:'+tam+'%;z-index:'+(fila+1)+';--retraso:'+(nueva?.5+(ini+k-(total-nuevas))*.75:0)+'s">'+flor(parseInt(t,36))+'</button>'}).join('')+
     Array.from({length:Math.min(5,Math.floor(total/8))},(_,i)=>'<span class="mariposa" aria-hidden="true" style="left:'+(12+i*18)+'%;top:'+(10+azarFijo(i+5)*26)+'%;animation-delay:-'+i*1.7+'s">'+emoji('🦋')+'</span>').join('');
-  $('gardenScene').querySelectorAll('.planta').forEach(b=>b.onclick=()=>{b.classList.remove('baila','nueva');void b.offsetWidth;b.classList.add('baila');notas([[262,294,330,349,392,440,494,523,587][b.dataset.t]*1.5],.1,.11)});
+  $('gardenScene').querySelectorAll('.planta').forEach(b=>b.onclick=()=>{b.classList.remove('baila','nueva');void b.offsetWidth;b.classList.add('baila');notas([[262,294,330,349,392,440,494,523,587][parseInt(b.dataset.t,36)%9]*1.5],.1,.11)});
   $('gardenPrev').classList.toggle('hidden',pagina===0);$('gardenNext').classList.toggle('hidden',pagina>=paginas-1);
   $('gardenPage').textContent=paginas>1?'Jardín '+(pagina+1)+' de '+paginas:'';
+  renderCustomGarden();
   if(nuevas){for(let i=0;i<nuevas;i++)setTimeout(()=>{if(scene==='garden')chime('crece')},500+i*750);speak('¡Mira cómo crecen tus flores!')}
 }
 
@@ -121,6 +127,7 @@ function preguntaSerie(base,pool,ver,nombre,art){
   return{...base,siempre:true,ancho:true,prompt:'¿Qué sigue?',voice:'Mira la fila. ¿Qué dibujo sigue?',answer:r,options:shuffle([...new Set([a,b,c,d])]),target:serie(l.map(ver)),ver,nombre,hint:'Dilo conmigo: '+l.map(nombre).join(', ')+'… ¿y ahora?',bien:'¡Eso es! Sigue '+art(r)+'.'};
 }
 function makeQuestions(id,nivel){
+  if(NUEVOS.includes(id))return newQuestions(id,nivel);
   const n=[2,3,4,4][nivel-1],base={muestra:nivel===1,nivel};
   if(id==='colors'){
     const pool=hasta(COLORES,nivel);
@@ -223,7 +230,7 @@ function renderPath(){
   $('path').innerHTML=Array.from({length:POR_RONDA},(_,i)=>'<div aria-label="'+(i<roundFlowers?'Flor plantada':'Semilla')+'" class="step '+(i<roundFlowers?'bloom':i===roundFlowers?'current':'')+'"><span>'+(i<roundFlowers?flor(current,false):'🌱')+'</span></div>').join('');
   $('runScore').textContent=roundFlowers+'/'+POR_RONDA;
 }
-function repetir(){const q=questions[idx];if(q)speak(q.voice)}
+function repetir(){const q=questions[idx];if(q){if(q.replay)q.replay();else speak(q.voice)}}
 function ponerMuestra(q){
   const ver=q.siempre||q.muestra||!hayVoz();
   $('target').className='target'+(q.ancho&&ver?' ancho':'');
@@ -232,11 +239,12 @@ function ponerMuestra(q){
   if(q.tipo==='casa')arrastrar($('target').firstChild);
 }
 function renderQuestion(){
-  if(scene!=='game')return;phase='question';fallos=0;const q=questions[idx];
+  if(scene!=='game')return;phase='question';fallos=0;const q=questions[idx];$('target').onclick=null;
   $('task').dataset.tipo=q.tipo||'elegir';$('question').textContent=q.prompt;
   $('feedback').className='feedback';$('feedback').textContent={casa:'Arrástralo o toca su casa',globos:'Toca los globos',parejas:'Toca una carta',orden:'Tócalos en orden'}[q.tipo]||'Toca un dibujo';
   $('next').classList.add('hidden');$('collectStar').classList.add('hidden');$('sparkles').innerHTML='';
   $('niloBubble').textContent=roundFlowers?'¡Otra semilla!':'¡Vamos, Alba!';renderPath();
+  if(NUEVOS.includes(q.tipo))return renderNew(q);
   if(q.tipo==='parejas'){$('target').className='target hidden';return parejas(q)}
   ponerMuestra(q);
   if(q.tipo==='globos')return globos(q);
@@ -263,11 +271,13 @@ function answer(i,b){
   if(q.tipo==='casa'){const s=$('target').querySelector('.sample');if(s)s.classList.add('en-casa');b.querySelector('.option-picture').insertAdjacentHTML('beforeend','<span class="vecino">'+q.target+'</span>')}
   else if(!q.muestra&&!q.siempre){$('target').className='target'+(q.ancho?' ancho':'');$('target').innerHTML='<span class="sample">'+q.target+'</span>'}
   premiar('¡Muy bien, Alba! '+q.bien);
+  if(worlds[current].id==='animals'&&typeof q.answer==='string'&&ANIMALES[q.answer]?.hace){const actual=q;setTimeout(()=>{if(scene==='game'&&questions[idx]===actual&&phase==='reward'&&saved.sound)animalSound(actual.answer)},2000)}
+
 }
 function sumarFlor(aLaPrimera){
-  const t=tema();t.correct++;t.preguntas++;t.flowers++;saved.flowers++;saved.jardin+=current;roundFlowers++;
+  const t=tema();t.correct++;t.preguntas++;t.flowers++;saved.flowers++;saved.jardin+=current.toString(36);roundFlowers++;
   if(aLaPrimera){t.primera++;primeras++}persist();
-  $('niloBubble').textContent='¡Una flor nueva!';renderPath();chime('correct');
+  $('niloBubble').textContent='¡Una flor nueva!';renderPath();chime('correct');niloAnim('dance');
   const h=$('stageHero');h.classList.remove('hop');void h.offsetWidth;h.classList.add('hop');h.style.left=roundFlowers*9+'%';
   $('sparkles').innerHTML=Array.from({length:19},(_,i)=>'<span class="spark" style="--x:'+(35+Math.random()*40)+'%;--y:'+(22+Math.random()*40)+'%;--dx:'+(Math.random()*190-95)+'px;--dy:'+(Math.random()*150-100)+'px;animation-delay:'+i*.018+'s">'+['✦','✧','★'][i%3]+'</span>').join('');
 }

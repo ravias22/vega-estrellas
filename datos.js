@@ -42,5 +42,25 @@ const worlds=[
   {id:'balloons',title:'Globos',image:'prado',filter:'hue-rotate(8deg)',tint:'#cdeafb',edge:'#92bfdb'},
   {id:'pairs',title:'Parejas',image:'luna',filter:'hue-rotate(-12deg)',tint:'#f6d7f0',edge:'#d09fc8'}
 ];
-const NIVEL_MAX=4,NIVEL_INICIAL=2;
+// Añadir siempre al final: el identificador de cada flor usa base 36.
+worlds.push(
+  {id:'farm',title:'Granja sonora',image:'prado',filter:'none',tint:'#ffebbb',edge:'#e0bd79'},
+  {id:'train',title:'Tren de colores',image:'jardin',filter:'none',tint:'#d5eefc',edge:'#9bbdd9'},
+  {id:'puzzle',title:'Puzle mágico',image:'prado',filter:'none',tint:'#f8d3bf',edge:'#d8a489'},
+  {id:'basket',title:'Cesta de la compra',image:'jardin',filter:'none',tint:'#f5d6e0',edge:'#d7a8b7'},
+  {id:'emotions',title:'Emociones',image:'luna',filter:'none',tint:'#ffe9a9',edge:'#d7b86f'},
+  {id:'music',title:'Bosque musical',image:'luna',filter:'hue-rotate(15deg)',tint:'#e2d9fa',edge:'#b9a2d8'},
+  {id:'tidy',title:'A ordenar',image:'jardin',filter:'none',tint:'#d4f3cd',edge:'#9ac394'}
+);
+const NUEVOS=['farm','train','puzzle','basket','emotions','music','tidy'];
+const NUEVOS_DIBUJOS={
+  alegre:{el:'la',emoji:'😊',art:[0,0]},triste:{el:'la',emoji:'😢',art:[1,0]},enfadada:{el:'la',emoji:'😠',art:[2,0]},sorprendida:{el:'la',emoji:'😮',art:[3,0]},
+  xilófono:{el:'el',emoji:'🎹',art:[0,1]},tambor:{el:'el',emoji:'🥁',art:[1,1]},campana:{el:'la',emoji:'🔔',art:[2,1]},maraca:{el:'la',emoji:'🪇',art:[3,1]},
+  osito:{el:'el',emoji:'🧸',art:[0,2]},libro:{el:'el',emoji:'📘',art:[1,2]},pelota:{el:'la',emoji:'⚽',art:[2,2]},zapatos:{el:'los',emoji:'👟',art:[3,2]},
+  casita:{el:'la',emoji:'🏡',art:[0,3]},fuente:{el:'la',emoji:'⛲',art:[1,3]},árbol:{el:'el',emoji:'🌳',art:[2,3]},flor:{el:'la',emoji:'🌷',art:[3,3]}
+};
+Object.assign(todo,NUEVOS_DIBUJOS);
+[['vaca','pato','oveja','cerdo'],['rana','gallo','elefante','pez'],['naranja','uvas','sandía','cerezas']].forEach((fila,y)=>fila.forEach((n,x)=>todo[n].extra=[x,y]));
+todo.abeja.casaArt=[2,1];todo.piña.casaArt=[3,1];
+const NIVEL_MAX=4,NIVEL_INICIAL=1;
 const EXPLICA_NIVEL=['1: ve un dibujo de muestra.','2: escucha y elige entre tres.','3: más dibujos y preguntas más difíciles.','4: adivinanzas, series, sumas y dos cosas a la vez.'];
