@@ -1,6 +1,7 @@
 'use strict';
 /* ============================================================
-   DIBUJO: todo lo que se pinta en el lienzo del juego.
+   DIBUJO SENCILLO: se usa solo si el dispositivo no puede con
+   el 3D de mundo3d.js o si se elige en «Para familias».
    No decide nada sobre las reglas; eso está en game.js.
    ============================================================ */
 const $=id=>document.getElementById(id);
@@ -215,7 +216,7 @@ function drawPlayer(){
   const zancada=Math.sin(p.walk),bote=aire?0:Math.abs(Math.cos(p.walk))*4.5*v,respira=v<.05&&!aire?Math.sin(clock*2.6)*.012:0;
   // Estirar al subir, aplastar al caer al suelo.
   const est=clamp(p.sq,-.28,.28)+respira,sx=1-est*.75,sy=1+est;
-  ctx.save();ctx.translate(p.x,p.y+3-bote);ctx.scale(p.dir*p.giro,1);ctx.rotate(aire?clamp(p.vy/2600,-.16,.2):v*.1);ctx.scale(sx,sy);
+  ctx.save();ctx.translate(p.x,p.y+3-bote);ctx.scale(p.giroT>0?Math.cos(p.giroT*26):p.dir*p.giro,1);ctx.rotate(aire?clamp(p.vy/2600,-.16,.2):v*.1);ctx.scale(sx,sy);
   const n=prepararNilo();
   if(n){
     const h=96,k=h/1312;ctx.scale(k,k);ctx.translate(-660,-1296);
@@ -229,6 +230,19 @@ function drawPlayer(){
     ctx.drawImage(n.cuerpo,0,0,1199,1312);
   }else{ctx.fillStyle='#ee8d45';ctx.beginPath();ctx.ellipse(0,-40,26,38,0,0,7);ctx.fill()}
   ctx.restore();
+}
+// Dónde cae en pantalla un punto del mundo, en tantos por ciento.
+function proyectar(x,y){return[(x-cam)/W*100,(y+bajar+camY)/H*100]}
+function drawCaja(c){
+  if(c.rota)return;const y=c.y+Math.sin(clock*2+c.x)*3;ctx.save();ctx.translate(c.x,y);rounded(-21,-21,42,42,9);ctx.fillStyle=grad(0,-21,0,21,[[0,'#b98cff'],[1,'#6a3fc4']]);ctx.fill();ctx.lineWidth=5;ctx.strokeStyle='#ffce54';ctx.stroke();ctx.restore();pintarEstrella(c.x,y,clock*2);
+}
+function drawJefe(j){
+  const c=['cansado','herido'].includes(j.estado),v=['vencido','libre'].includes(j.estado),e=c?.72:j.estado==='prepara'?.85:1,s=v?.45:1;if(j.parpadea>0&&Math.floor(j.parpadea*16)%2)return;
+  ctx.save();ctx.translate(j.x,j.y-6);ctx.scale(j.dir*s,s*e);ctx.fillStyle=grad(0,-130,0,0,[[0,'#a77bf0'],[1,'#4a2890']]);ctx.beginPath();ctx.ellipse(0,-62,76,62,0,0,7);ctx.fill();ctx.fillStyle='#ecdcff';ctx.beginPath();ctx.ellipse(6,-45,52,40,0,0,7);ctx.fill();
+  for(const x of [-18,28]){ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(x,-78,16,20,0,0,7);ctx.fill();ctx.fillStyle='#3a1040';if(c)ctx.fillRect(x-11,-80,22,5);else{ctx.beginPath();ctx.arc(x+4,-76,8,0,7);ctx.fill();ctx.fillRect(x-14,-102,30,7)}}
+  if(!v){ctx.fillStyle='#ffce54';ctx.beginPath();ctx.moveTo(-34,-118);ctx.lineTo(-38,-150);ctx.lineTo(-16,-132);ctx.lineTo(0,-158);ctx.lineTo(16,-132);ctx.lineTo(38,-150);ctx.lineTo(34,-118);ctx.fill()}ctx.restore();
+  if(c)for(let i=0;i<3;i++)pintarEstrella(j.x+Math.cos(clock*4+i*2.1)*48,j.y-135+Math.sin(clock*4+i*2.1)*10,i);
+  for(const w of nivel.ondas){ctx.fillStyle='#ffb347';ctx.beginPath();ctx.moveTo(w.x-20,w.y-6);ctx.lineTo(w.x,w.y-42);ctx.lineTo(w.x+20,w.y-6);ctx.fill()}
 }
 function burst(x,y,n,color){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,spd=40+Math.random()*160;particles.push({x,y,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd-30,life:.5+Math.random()*.55,max:1.04,color,r:1.8+Math.random()*4})}}
 function polvo(x,y,n,dir=0){for(let i=0;i<n;i++)particles.push({x:x+(Math.random()-.5)*18,y:y-6,vx:-dir*40+(Math.random()-.5)*70,vy:-20-Math.random()*45,life:.25+Math.random()*.25,max:.6,color:'#fffbe8',r:2+Math.random()*3.5})}
@@ -250,9 +264,12 @@ function render(){
   for(const s of nivel.estrellas)if(!s.taken&&ve(s.x,30))pintarEstrella(s.x,s.y+Math.sin(clock*2.7+s.phase)*3,clock*2+s.phase);
   nivel.portales.forEach((g,i)=>{if(ve(g.x))drawGate(g,i,w)});
   if(ve(nivel.meta,120))drawGoal(w);
+  for(const c of nivel.cajas)if(ve(c.x))drawCaja(c);
   for(const g of nivel.gemas)if(ve(g.x))drawGema(g);
   for(const k of nivel.llaves)if(ve(k.x))drawLlave(k);
   for(const e of nivel.enemigos)if(ve(e.x))drawBicho(e);
-  drawPlayer();drawParticles();ctx.restore();
+  if(nivel.jefe&&ve(nivel.jefe.x,200))drawJefe(nivel.jefe);
+  drawPlayer();const p=player;if(p.escudo>0||p.superT>0||p.imanT>0){ctx.strokeStyle=p.superT>0?'hsl('+clock*400%360+' 100% 70%)':p.escudo>0?'#8ff5e6':'#7ab8ff';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(p.x,p.y-46,46,58,0,0,7);ctx.stroke()}
+  drawParticles();ctx.restore();
   ctx.fillStyle=grad(0,H-80,0,H,[[0,'#092c4600'],[1,'#092c4655']]);ctx.fillRect(0,H-80,W,80);
 }

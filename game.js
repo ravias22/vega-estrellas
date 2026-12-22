@@ -2,7 +2,8 @@
 /* ============================================================
    JUEGO: menús, guardado, reglas y movimiento.
    Las preguntas están en preguntas.js, los recorridos en
-   niveles.js y los gráficos en dibujo.js.
+   niveles.js, el jefe final en jefe.js, el sonido en sonido.js
+   y los gráficos en mundo3d.js (o dibujo.js si no hay 3D).
    ============================================================ */
 const worlds=[
  {name:'Prado de las Letras',topic:'Letras y sonidos',symbol:'🌼',medal:'🌻',image:'prado',filter:'none',sky:'#77dce8',grass:['#b8f073','#429f60'],earth:['#a47c51','#633f36'],accent:'#ffcf52',desc:'Salta, busca llaves y juega con letras.'},
@@ -21,7 +22,7 @@ const MODOS={
   reto:{nombre:'Experto',corazones:2,ritmo:1.45,texto:'Solo 2 corazones y todo se mueve más deprisa.'}
 };
 const seis=f=>Array.from({length:6},f);
-function emptySave(){return{unlocked:0,best:seis(()=>0),completed:seis(()=>false),attempts:seis(()=>({correct:0,total:0,primera:0,preguntas:0})),sound:true,plays:0,
+function emptySave(){return{unlocked:0,best:seis(()=>0),completed:seis(()=>false),attempts:seis(()=>({correct:0,total:0,primera:0,preguntas:0})),sound:true,musica:true,plays:0,
   modo:'normal',destreza:seis(()=>1),repaso:[],tiempos:seis(()=>0),medallas:seis(()=>[false,false,false]),segundos:0,dias:{}}}
 let saved=emptySave();
 try{
@@ -54,19 +55,20 @@ const verMedallas=i=>'<span class="medals">'+MEDALLAS.map(([e,t],k)=>'<i class="
 /* ---------- Pantallas ---------- */
 let scene='home';
 function refreshHome(){$('homeStars').textContent=totalStars();$('homeWorlds').textContent=completed()+'/6';$('soundHome').textContent=saved.sound?'🔊':'🔇';$('soundHome').setAttribute('aria-pressed',String(saved.sound))}
-function show(id){scene=id;for(const s of document.querySelectorAll('.screen'))s.classList.toggle('hidden',s.id!==id);closeModal();clearInput();if(id==='home')refreshHome();if(id==='map')renderMap();if(id==='collection')renderCollection();if(id==='parents')renderParents();if(id==='game')resize()}
+function show(id){scene=id;for(const s of document.querySelectorAll('.screen'))s.classList.toggle('hidden',s.id!==id);closeModal();clearInput();if(id==='home')refreshHome();if(id==='map')renderMap();if(id==='collection')renderCollection();if(id==='parents')renderParents();if(id==='game')resize();musica.poner(id==='game'?level:'menu')}
 function renderMap(){
   $('mapCount').textContent='✦ '+totalStars();
   $('worldGrid').innerHTML=worlds.map((w,i)=>{
     const cerrado=i>saved.unlocked,hecho=saved.completed[i];
     const pie=hecho?verMedallas(i)+'<span class="done">✦ '+saved.best[i]+(saved.tiempos[i]?' · ⏱ '+reloj(saved.tiempos[i]):'')+'</span>':'<span class="done">'+(cerrado?'Completa la isla anterior':'¡Lista para jugar!')+'</span>';
-    return '<button class="world-card" '+(cerrado?'disabled aria-label="'+w.name+', bloqueada"':'aria-label="Jugar '+w.name+'"')+' data-world="'+i+'" style="--cover:url(assets/'+w.image+'.webp);--filter:'+w.filter+';--world:'+w.sky+'"><div class="world-image"><span class="world-tag">'+w.topic+'</span><span class="world-picture">'+w.symbol+'</span><span class="world-state">'+(cerrado?'🔒':hecho?'★':'▶')+'</span></div><div class="world-text"><b>'+w.name+'</b><span>'+w.desc+'</span><div class="world-foot">'+pie+'</div></div></button>'}).join('');
+    return '<button class="world-card" '+(cerrado?'disabled aria-label="'+w.name+', bloqueada"':'aria-label="Jugar '+w.name+'"')+' data-world="'+i+'" style="--cover:url(assets/isla-'+i+'.webp);--filter:none;--world:'+w.sky+'"><div class="world-image"><span class="world-tag">'+w.topic+'</span>'+(i===Math.min(saved.unlocked,5)&&!hecho?'<img class="world-nilo" src="assets/icono-192.png" alt="">':'')+'<span class="world-state">'+(cerrado?'🔒':hecho?'★':'▶')+'</span></div><div class="world-text"><b>'+w.name+'</b><span>'+w.desc+'</span><div class="world-foot">'+pie+'</div></div></button>'}).join('');
   $('worldGrid').querySelectorAll('button:not(:disabled)').forEach(b=>b.onclick=()=>startLevel(Number(b.dataset.world)));
 }
 function renderCollection(){
   $('collectionCount').textContent='🏅 '+saved.medallas.flat().filter(Boolean).length+'/18';
   $('treasureGrid').innerHTML=worlds.map((w,i)=>'<div class="treasure '+(!saved.completed[i]?'locked':'')+'"><div class="medal">'+(saved.completed[i]?w.medal:'✦')+'</div><strong>'+w.name+'</strong>'+verMedallas(i)+'<small>'+(saved.completed[i]?'✦ '+saved.best[i]+' estrellas':'Completa esta isla para conseguirlo')+'</small></div>').join('');
 }
+const graficos=()=>{try{return localStorage.getItem('vega-graficos')||'alta'}catch{return'alta'}};
 function renderParents(){
   const suma=k=>saved.attempts.reduce((a,v)=>a+v[k],0),preg=suma('preguntas'),nivelTxt=['Inicial','Medio','Avanzado'];
   const semana=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return{l:'DLMXJVS'[d.getDay()],s:saved.dias[diaLocal(d)]||0}}),tope=Math.max(60,...semana.map(d=>d.s));
@@ -74,29 +76,38 @@ function renderParents(){
    '<div class="parent-card"><h3>Resumen de la aventura</h3><div class="parent-stats"><div><b>'+completed()+'/6</b>Islas completadas</div><div><b>'+totalStars()+'</b>Estrellas</div><div><b>'+(preg?Math.round(suma('primera')/preg*100)+'%':'—')+'</b>Aciertos a la primera</div></div></div>'+
    '<div class="parent-card"><h3>Tiempo de juego</h3><div class="parent-stats dos"><div><b>'+duracion(saved.dias[diaLocal()]||0)+'</b>Hoy</div><div><b>'+duracion(saved.segundos)+'</b>En total</div></div><div class="week" role="img" aria-label="Minutos jugados en los últimos siete días: '+semana.map(d=>d.l+' '+Math.round(d.s/60)).join(', ')+'">'+semana.map(d=>'<div><small>'+(d.s?Math.max(1,Math.round(d.s/60)):'')+'</small><i style="height:'+Math.round(d.s/tope*54)+'px"></i><span>'+d.l+'</span></div>').join('')+'</div><p>Minutos de los últimos 7 días. Cuenta el juego y los retos, no los menús ni las pausas.</p></div>'+
    '<div class="parent-card"><h3>Dificultad del recorrido</h3><div class="modes">'+Object.entries(MODOS).map(([k,m])=>'<button class="mode '+(saved.modo===k?'on':'')+'" data-modo="'+k+'" aria-pressed="'+(saved.modo===k)+'"><b>'+m.nombre+'</b><span>'+m.texto+'</span></button>').join('')+'</div></div>'+
+   '<div class="parent-card"><h3>Sonido y gráficos</h3><div class="opciones"><button class="secondary" id="pMusica">Música: '+(saved.musica?'activada':'desactivada')+'</button><button class="secondary" id="pGraficos">Gráficos: '+(graficos()==='alta'?'3D':'sencillos')+'</button></div><p>'+(window.GRAFICOS==='3d'?'El 3D se ajusta solo a la potencia del dispositivo. Si va a tirones o gasta mucha batería, elige los sencillos.':graficos()==='alta'?'Este dispositivo no puede con el 3D, así que usa los gráficos sencillos. Pulsa dos veces el botón para volver a intentarlo.':'Con los gráficos en 3D el juego se ve mucho mejor, pero gasta más batería.')+'</p></div>'+
    '<div class="parent-card"><h3>Aprendizaje por habilidades</h3>'+worlds.map((w,i)=>{const a=saved.attempts[i];return '<div class="skill-row"><span>'+w.topic+'<small>Nivel '+nivelTxt[nivelDe(i)-1].toLowerCase()+'</small></span><b>'+(a.preguntas?a.primera+' de '+a.preguntas+' a la primera':'Aún sin practicar')+'</b></div>'}).join('')+'<p>Las preguntas suben de nivel cuando acierta a la primera y bajan si falla. '+(saved.repaso.length?'Ahora tiene <b>'+saved.repaso.length+'</b> para repasar, que volverán a salir.':'No tiene nada pendiente de repasar.')+'</p></div>'+
-   '<div class="parent-card"><h3>Cómo acompañar a Vega</h3><p>Anímala a leer la pregunta antes de escucharla. Acertar a la primera da 5 estrellas; a la segunda, 3; después, 1. El reloj se para durante los retos, para que pueda pensar sin prisa.</p><p><b>En móvil:</b> en horizontal se ve más camino. <b>En ordenador:</b> flechas o A/D, espacio para saltar y teclas 1 a 4 para responder.</p><p>Todo se guarda solo en este navegador. No hay cuentas, publicidad ni compras.</p><button class="secondary" id="resetProgress">Reiniciar progreso</button></div>';
+   '<div class="parent-card"><h3>Cómo acompañar a Vega</h3><p>Anímala a leer la pregunta antes de escucharla. Acertar a la primera da 5 estrellas; a la segunda, 3; después, 1. El reloj se para durante los retos, para que pueda pensar sin prisa.</p><p><b>Trucos:</b> con dos toques de salto, Nilo gira en el aire: llega más alto, vence a los bichos y rompe cajas. Las cajas dan escudo, imán, corazones o Súper Nilo. Diez estrellas seguidas hacen un combo.</p><p><b>En móvil:</b> en horizontal se ve más camino. <b>En ordenador:</b> flechas o A/D, espacio para saltar y teclas 1 a 4 para responder.</p><p>Todo se guarda solo en este navegador. No hay cuentas, publicidad ni compras.</p><button class="secondary" id="resetProgress">Reiniciar progreso</button></div>';
   $('parentPanel').querySelectorAll('[data-modo]').forEach(b=>b.onclick=()=>{const y=$('parents').scrollTop;saved.modo=b.dataset.modo;persist();renderParents();$('parents').scrollTop=y});
+  $('pMusica').onclick=()=>{const y=$('parents').scrollTop;saved.musica=!saved.musica;persist();musica.clave='menu';musica.revisar();renderParents();$('parents').scrollTop=y};
+  $('pGraficos').onclick=()=>{try{localStorage.setItem('vega-graficos',graficos()==='alta'?'sencilla':'alta');localStorage.removeItem('vega-calidad')}catch{}persist();location.reload()};
   $('resetProgress').onclick=()=>openModal('<h2 id="modalTitle">¿Empezar de nuevo?</h2><p>Se borrarán las estrellas, las medallas, los tiempos y las islas desbloqueadas de este dispositivo.</p><div class="modal-actions"><button class="primary" id="confirmReset">Reiniciar</button><button class="secondary" id="cancelReset">Cancelar</button></div>',()=>{$('confirmReset').onclick=()=>{saved=emptySave();persist();closeModal();renderParents()};$('cancelReset').onclick=closeModal});
 }
 $('play').onclick=()=>{sound('click');show('map')};$('homeCollection').onclick=()=>show('collection');$('homeParents').onclick=()=>show('parents');
 document.querySelectorAll('[data-back]').forEach(x=>x.onclick=()=>show(x.dataset.back));
-$('soundHome').onclick=()=>{saved.sound=!saved.sound;persist();refreshHome();if(!saved.sound)stopSpeech();else sound('click')};
+$('soundHome').onclick=()=>{saved.sound=!saved.sound;persist();refreshHome();if(!saved.sound)stopSpeech();else sound('click');musica.revisar()};
 $('heroHome').onerror=()=>{const f=document.createElement('span');f.className='fallback-art';f.textContent='🦊';$('heroHome').replaceWith(f)};
 
-/* ---------- Sonido y voz ---------- */
-let audio;
-function sound(kind){if(!saved.sound)return;try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume().catch(()=>{});const seq={click:[550],jump:[330,580],star:[760,980],correct:[523,659,784,1047],wrong:[330,295],gate:[440,660,880],win:[523,659,784,1047,1318],llave:[660,880,1100],gema:[880,1175,1568],muelle:[260,520,880],golpe:[220,160],pisar:[300,620]}[kind]||[450];seq.forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.075;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+.014);g.gain.exponentialRampToValueAtTime(.0001,t+.16);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.18)})}catch{}}
-function stopSpeech(){try{window.speechSynthesis?.cancel()}catch{}}
-function speak(str){if(!saved.sound||!('speechSynthesis' in window))return;try{stopSpeech();const u=new SpeechSynthesisUtterance(str);u.lang='es-ES';u.rate=.81;u.pitch=1.08;const voices=window.speechSynthesis.getVoices();const v=voices.find(v=>v.lang==='es-ES')||voices.find(v=>v.lang.startsWith('es'));if(v)u.voice=v;window.speechSynthesis.speak(u)}catch{}}
-function openModal(html,bind){$('modalCard').innerHTML=html;$('modal').classList.remove('hidden');clearInput();if(bind)bind();$('modalCard').focus({preventScroll:true});$('modal').scrollTop=0}
-function closeModal(){stopSpeech();$('modal').classList.add('hidden');$('modalCard').innerHTML=''}
+/* ---------- Ventanas y avisos ---------- */
+function openModal(html,bind){$('modalCard').innerHTML=html;$('modal').classList.remove('hidden');musica.bajar(true);clearInput();if(bind)bind();$('modalCard').focus({preventScroll:true});$('modal').scrollTop=0}
+function closeModal(){stopSpeech();musica.bajar(false);$('modal').classList.add('hidden');$('modalCard').innerHTML=''}
 function toast(text,ms=1800){$('toast').textContent=text;$('toast').classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.add('hidden'),ms)}
+// Texto que sale de un punto del mundo y se desvanece: "+5", "¡Combo!"…
+function flotar(x,y,txt,clase=''){
+  const c=$('flotantes');if(c.children.length>9)c.firstChild.remove();const [l,t]=proyectar(x,y),e=document.createElement('span');
+  e.className='flota '+clase;e.textContent=txt;e.style.left=clamp(l,8,92)+'%';e.style.top=clamp(t,16,86)+'%';c.append(e);setTimeout(()=>e.remove(),1100);
+}
+// Efectos de cámara que comparten el juego y los gráficos.
+const vista={zoom:1,temblor:0,sube:0,dx:0,destello:0,color:'#ffffff'};let congelar=0;
+const sacudir=f=>{if(!quieto)vista.temblor=Math.max(vista.temblor,f)};
+const destello=(c,f)=>{if(!quieto){vista.color=c;vista.destello=Math.max(vista.destello,f*.3)}};
+const quieto=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
 /* ---------- Estado de la partida ---------- */
 let level=0,nivel=construirNivel(0),player=null,particles=[],gameState='idle';
-let score=0,opened=0,llavesUsadas=0,gemas=0,corazones=3,primeras=0,tiempo=0;
+let score=0,opened=0,llavesUsadas=0,gemas=0,corazones=3,primeras=0,tiempo=0,combo=0,comboT=0,mejorCombo=0;
 let cam=0,camY=0,clock=0,mundoT=0,checkpoint={x:105,y:BASE},last=0,usadas=new Set(),avisoLlave=-9;
 const modo=()=>MODOS[saved.modo];
 const nivelDe=i=>clamp(Math.floor(saved.destreza[i]),1,3);
@@ -135,51 +146,57 @@ window.addEventListener('pagehide',persist);
 /* ---------- Partida ---------- */
 function startLevel(i){
   if(i>saved.unlocked)return;
-  level=i;nivel=construirNivel(i);particles=[];score=opened=llavesUsadas=gemas=primeras=tiempo=cam=camY=clock=mundoT=0;
+  level=i;nivel=construirNivel(i);particles=[];score=opened=llavesUsadas=gemas=primeras=tiempo=cam=camY=clock=mundoT=combo=comboT=mejorCombo=congelar=0;
   avisoLlave=-9;caidas=0;usadas=new Set();corazones=modo().corazones;
   const y=nivel.terreno[0].y;checkpoint={x:105,y};
-  player={x:105,y,vx:0,vy:0,grounded:true,dir:1,giro:1,walk:0,sq:0,sqv:0,aire:0,buf:0,inv:0,golpe:0,sobre:null,cortar:false};
-  $('levelName').textContent=worlds[level].name;
+  player={x:105,y,vx:0,vy:0,grounded:true,dir:1,giro:1,walk:0,sq:0,sqv:0,aire:0,buf:0,inv:0,golpe:0,sobre:null,cortar:false,doble:false,giroT:0,corre:0,turbo:false,escudo:0,imanT:0,superT:0,fiesta:false};
+  Object.assign(vista,{zoom:1.5,temblor:0,sube:0,dx:0,destello:0});$('flotantes').innerHTML='';pintarVidaJefe();poderVisto='';$('poderes').innerHTML='';
+  $('levelName').textContent=worlds[level].name;$('levelNum').textContent='Isla '+(level+1);
+  const ti=$('titulo');ti.classList.remove('hidden');ti.style.animation='none';void ti.offsetWidth;ti.style.animation='';clearTimeout(ti.t);ti.t=setTimeout(()=>ti.classList.add('hidden'),2500);
   $('tutorial').classList.remove('hidden');
   const vertical=innerHeight>innerWidth;
-  $('tutorialText').textContent=[saved.modo==='facil'?'Recoge estrellas y llega a los portales.':'Busca la llave 🗝️ para abrir cada portal.','¡Los champiñones te lanzan muy alto!','Espera a que la plataforma se acerque y salta.','¡Los cristales agrietados se caen! No te pares.','En la Luna saltas mucho más alto.','La gran prueba: usa todo lo aprendido.'][level]+(vertical?' Gira el móvil para ver más camino.':'');
+  $('tutorialText').textContent=[saved.modo==='facil'?'Recoge estrellas y llega a los portales.':'Busca la llave para abrir cada portal. ¡Pulsa salto dos veces para girar!','¡Los champiñones te lanzan muy alto!','Espera a que la plataforma se acerque y salta.','¡Los cristales se rompen! No te pares.','En la Luna saltas mucho más alto.','La gran prueba. ¡Cuidado con el Rey Gruñón!'][level]+(vertical?' Gira el móvil para ver más camino.':'');
   updateHUD();show('game');gameState='playing';sound('click');
-  if(i===0)speak('¡Hola Vega! Busca la llave y abre el portal.');
+  if(i===0)speak('¡Hola Vega! Busca la llave y abre el portal. Pulsa salto dos veces para dar un giro.');
 }
 function updateHUD(){
   $('score').textContent=score;$('gatesScore').textContent=opened+'/'+nivel.portales.length;
   $('gemsScore').textContent=gemas+'/3';
   const m=modo();$('hearts').innerHTML=m.corazones?Array.from({length:m.corazones},(_,i)=>'<i class="'+(i<corazones?'on':'')+'">♥</i>').join(''):'';
-  $('hearts').classList.toggle('hidden',!m.corazones);$('hearts').setAttribute('aria-label',corazones+' corazones');
+  $('hearts').innerHTML=$('hearts').innerHTML.replace(/♥/g,'<svg><use href="#i-corazon"/></svg>');$('hearts').classList.toggle('hidden',!m.corazones);$('hearts').setAttribute('aria-label',corazones+' corazones');
   const tiene=llavesUsadas<nivel.llaves.length&&nivel.llaves[opened]&&nivel.llaves[opened].cogida;
   $('keyChip').classList.toggle('on',!!tiene);$('keyChip').classList.toggle('hidden',saved.modo==='facil');
 }
 function pauseGame(){
   if(gameState!=='playing')return;gameState='paused';
-  openModal('<div class="reward-art">🌟</div><h2 id="modalTitle">Un pequeño descanso</h2><p>Llevas '+reloj(tiempo)+' en esta isla. Hoy has jugado '+duracion(saved.dias[diaLocal()]||0)+'.</p><div class="modal-actions"><button class="primary" id="resume">Seguir jugando</button><button class="secondary" id="soundToggle">Sonido: '+(saved.sound?'activado':'desactivado')+'</button><button class="secondary" id="restart">Empezar la isla de nuevo</button><button class="secondary" id="exitLevel">Volver a las islas</button></div>',()=>{
+  openModal('<div class="reward-art">🌟</div><h2 id="modalTitle">Un pequeño descanso</h2><p>Llevas '+reloj(tiempo)+' en esta isla. Hoy has jugado '+duracion(saved.dias[diaLocal()]||0)+'.</p><div class="modal-actions"><button class="primary" id="resume">Seguir jugando</button><button class="secondary" id="soundToggle">Sonido: '+(saved.sound?'activado':'desactivado')+'</button><button class="secondary" id="musicToggle">Música: '+(saved.musica?'activada':'desactivada')+'</button><button class="secondary" id="restart">Empezar la isla de nuevo</button><button class="secondary" id="exitLevel">Volver a las islas</button></div>',()=>{
     $('resume').onclick=()=>{closeModal();gameState='playing'};
-    $('soundToggle').onclick=()=>{saved.sound=!saved.sound;persist();$('soundToggle').textContent='Sonido: '+(saved.sound?'activado':'desactivado');if(!saved.sound)stopSpeech();else sound('click')};
+    $('soundToggle').onclick=()=>{saved.sound=!saved.sound;persist();$('soundToggle').textContent='Sonido: '+(saved.sound?'activado':'desactivado');if(!saved.sound)stopSpeech();else sound('click');musica.revisar()};
+    $('musicToggle').onclick=()=>{saved.musica=!saved.musica;persist();$('musicToggle').textContent='Música: '+(saved.musica?'activada':'desactivada');musica.clave=String(level);musica.revisar()};
     $('restart').onclick=()=>startLevel(level);
     $('exitLevel').onclick=()=>{gameState='idle';persist();show('map')}});
 }
 $('pause').onclick=pauseGame;
 
 /* ---------- Retos ---------- */
-let pregunta=null,resuelta=false,fallos=0,espera=false;
-function gateChallenge(idx){
-  gameState='question';resuelta=false;fallos=0;espera=false;player.vx=0;sound('gate');
-  const q=pregunta=elegirPregunta(level,nivelDe(level),saved.repaso,usadas,saved.unlocked,idx%2===1||level===5&&idx===4);usadas.add(q.clave);
-  if(q.tipo)return retoDePiezas(idx,q);
+let pregunta=null,resuelta=false,fallos=0,espera=false,trasReto=null,rotuloReto='';
+const retosTotal=()=>nivel.portales.length+(nivel.jefe?3:0);
+const gateChallenge=idx=>lanzarReto('Reto '+(idx+1)+' de '+nivel.portales.length,idx%2===1||level===5&&idx===4,()=>abrirPortal(idx));
+// Abre una pregunta y, cuando la acierta, ejecuta "despues".
+function lanzarReto(rotulo,construir,despues){
+  gameState='question';rotuloReto=rotulo;trasReto=()=>{if(resuelta&&gameState==='question'){closeModal();despues()}};resuelta=false;fallos=0;espera=false;player.vx=0;sound('gate');
+  const q=pregunta=elegirPregunta(level,nivelDe(level),saved.repaso,usadas,saved.unlocked,construir);usadas.add(q.clave);
+  if(q.tipo)return retoDePiezas(q);
   const visual=q.count?q.visual.split(' ').map(v=>'<span class="emoji">'+escapeHtml(v)+'</span>').join(''):escapeHtml(q.visual);
   const talla=q.visual.length>44?'frase larga':q.visual.length>16&&!q.count?'frase':'';
-  openModal(cabecera(idx,q)+'<div class="big-visual '+(q.word?'word ':'')+talla+(q.count&&q.visual.length>30?' muchos':'')+'">'+visual+'</div><button class="speak" id="speakQuestion" aria-label="Escuchar la pregunta">🔊 Escuchar</button><div class="answer-grid">'+q.options.map((o,i)=>'<button class="answer '+(o.length>9?'long':'')+'" data-answer="'+i+'">'+escapeHtml(o)+'</button>').join('')+'</div><div class="question-feedback" id="feedback" aria-live="polite">A la primera ganas 5 estrellas. ¡Piénsalo bien!</div><button class="primary continue hidden" id="continueGame">¡Genial! Seguir jugando</button>',()=>{
+  openModal(cabecera(q)+'<div class="big-visual '+(q.word?'word ':'')+talla+(q.count&&q.visual.length>30?' muchos':'')+'">'+visual+'</div><button class="speak" id="speakQuestion" aria-label="Escuchar la pregunta">🔊 Escuchar</button><div class="answer-grid">'+q.options.map((o,i)=>'<button class="answer '+(o.length>9?'long':'')+'" data-answer="'+i+'">'+escapeHtml(o)+'</button>').join('')+'</div><div class="question-feedback" id="feedback" aria-live="polite">A la primera ganas 5 estrellas. ¡Piénsalo bien!</div><button class="primary continue hidden" id="continueGame">¡Genial! Seguir jugando</button>',()=>{
     $('speakQuestion').onclick=()=>escuchar(q);
     $('modalCard').querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>answerQuestion(Number(b.dataset.answer),b));
-    $('continueGame').onclick=()=>abrirPortal(idx);
+    $('continueGame').onclick=trasReto;
   });
   speak(q.say);
 }
-const cabecera=(idx,q)=>'<div class="modal-head"><span class="lesson-tag">'+(q.repaso?'↻ Repaso':'◆ '+escapeHtml(worlds[q.isla].topic))+'</span><span class="lesson-count">Reto '+(idx+1)+' de '+nivel.portales.length+' · <span class="level-dots" aria-label="Nivel '+q.n+' de 3">'+'★'.repeat(q.n)+'☆'.repeat(3-q.n)+'</span></span></div><h2 id="modalTitle">'+escapeHtml(q.prompt)+'</h2>';
+const cabecera=q=>'<div class="modal-head"><span class="lesson-tag">'+(q.repaso?'↻ Repaso':'◆ '+escapeHtml(worlds[q.isla].topic))+'</span><span class="lesson-count">'+rotuloReto+' · <span class="level-dots" aria-label="Nivel '+q.n+' de 3">'+'★'.repeat(q.n)+'☆'.repeat(3-q.n)+'</span></span></div><h2 id="modalTitle">'+escapeHtml(q.prompt)+'</h2>';
 function escuchar(q){if(!saved.sound){saved.sound=true;persist()}speak(q.say)}
 // Cada intento pasa por aquí, sea de elegir o de piezas: estrellas, nivel y repaso.
 function anotarIntento(bien,ayuda){
@@ -210,11 +227,11 @@ function answerQuestion(index,button){
 
 /* ---------- Retos de piezas: ordenar y juntar ----------
    Cada pieza es un botón. Se puede arrastrar, tocar o usar con el teclado. */
-function retoDePiezas(idx,q){
+function retoDePiezas(q){
   const ordenar=q.tipo==='ordenar',suma=q.tipo==='juntar';
   const valor=v=>suma?v+(q.euros?' €':''):v;
   const clase=v=>'pieza'+(suma?q.euros?(v>2?' billete':' moneda')+' e'+v:' cristal':!q.pegado&&isNaN(v)?' palabra':'');
-  openModal(cabecera(idx,q)+'<div class="reto-fila">'+(q.visual?'<div class="big-visual mini">'+escapeHtml(q.visual)+'</div>':'')+'<button class="speak" id="speakQuestion" aria-label="Escuchar la pregunta">🔊 Escuchar</button></div>'+
+  openModal(cabecera(q)+'<div class="reto-fila">'+(q.visual?'<div class="big-visual mini">'+escapeHtml(q.visual)+'</div>':'')+'<button class="speak" id="speakQuestion" aria-label="Escuchar la pregunta">🔊 Escuchar</button></div>'+
     (ordenar?'<div class="huecos'+(q.pegado?' pegado':'')+'" id="destino" aria-label="Tu respuesta">'+q.solucion.map(()=>'<span class="hueco"></span>').join('')+'</div>'
             :'<div class="bandeja'+(q.euros?'':' cueva')+'" id="destino" aria-label="Lo que has juntado"><span class="bandeja-pista">'+(q.euros?'Pon aquí el dinero':'Pon aquí los cristales')+'</span></div>'+(q.n===1?'<div class="suma" id="suma" aria-live="polite">Llevas 0</div>':''))+
     '<div class="piezas" id="piezas" aria-label="Piezas">'+q.piezas.map((v,i)=>'<button class="'+clase(v)+'" data-i="'+i+'" data-v="'+escapeHtml(v)+'">'+escapeHtml(valor(v))+'</button>').join('')+'</div>'+
@@ -274,30 +291,35 @@ function retoDePiezas(idx,q){
       refrescar();if(bien){destino.classList.add('bien');$('comprobar').classList.add('hidden');banco.classList.add('hidden')}
       anotarIntento(bien,ayuda);
     };
-    $('speakQuestion').onclick=()=>escuchar(q);$('continueGame').onclick=()=>abrirPortal(idx);refrescar();
+    $('speakQuestion').onclick=()=>escuchar(q);$('continueGame').onclick=trasReto;refrescar();
   });
   speak(q.say);
 }
 function abrirPortal(idx){
-  if(!resuelta||gameState!=='question')return;closeModal();
   const g=nivel.portales[idx];g.open=true;caidas=0;opened++;llavesUsadas++;corazones=modo().corazones;
   checkpoint={x:g.x+52,y:g.y};Object.assign(player,{x:g.x+40,y:g.y,vy:0,grounded:true,sobre:null,inv:.6});
-  burst(g.x,g.y-55,22,worlds[level].accent);gameState='playing';updateHUD();
+  for(const c of[worlds[level].accent,'#7dffb0','#ffffff'])burst(g.x,g.y-80,16,c);destello(worlds[level].accent,.35);sound('poder');flotar(g.x,g.y-150,'¡Portal abierto!','grande');gameState='playing';updateHUD();
 }
 function finishLevel(){
   if(gameState!=='playing')return;gameState='complete';
   const record=!saved.tiempos[level]||tiempo<saved.tiempos[level],primeraVez=!saved.completed[level],m=saved.medallas[level],antes=[...m];
   saved.plays++;saved.best[level]=Math.max(saved.best[level],score);saved.completed[level]=true;if(record)saved.tiempos[level]=tiempo;
-  m[0]=true;if(primeras===nivel.portales.length)m[1]=true;if(gemas===3)m[2]=true;
+  m[0]=true;if(primeras===retosTotal())m[1]=true;if(gemas===3)m[2]=true;
   if(level<5)saved.unlocked=Math.max(saved.unlocked,level+1);persist();
-  sound('win');burst(player.x,player.y-40,55,'#ffee83');
-  openModal('<div class="reward-art">'+worlds[level].medal+'</div><span class="lesson-tag">Isla completada</span><h2 id="modalTitle">'+(level===5?'¡El Reino vuelve a brillar!':'¡Lo has conseguido, Vega!')+'</h2><div class="reward-stats"><div><b>✦ '+score+'</b>Estrellas</div><div><b>⏱ '+reloj(tiempo)+'</b>'+(record&&!primeraVez?'¡Nuevo récord!':'Mejor: '+reloj(saved.tiempos[level]))+'</div></div><div class="medal-list">'+MEDALLAS.map(([e,t],k)=>'<div class="'+(m[k]?'on':'')+'"><i>'+e+'</i><span>'+t+(k===1?' ('+primeras+'/5)':k===2?' ('+gemas+'/3)':'')+'</span>'+(m[k]&&!antes[k]?'<b>¡Nueva!</b>':'')+'</div>').join('')+'</div><div class="modal-actions"><button class="primary" id="nextLevel">'+(level<5?'Siguiente isla':'Ver mi colección')+'</button><button class="secondary" id="again">Jugar otra vez</button><button class="secondary" id="backMap">Volver al mapa</button></div>',()=>{
+  sound('win');musica.parar();player.fiesta=true;player.vx=0;player.giroT=0;Object.assign(input,{left:false,right:false,jump:false});destello('#fff3b0',.6);
+  // Fuegos artificiales y, enseguida, el resumen.
+  const n=nivel,vale=()=>nivel===n&&gameState==='complete'&&scene==='game';
+  for(let i=0;i<9;i++)setTimeout(()=>{if(vale()){burst(nivel.meta-150+Math.random()*300,nivel.metaY-150-Math.random()*150,30,['#ffd76a','#ff9ede','#8ffcff','#b6ff8a'][i%4]);if(i%2)sound('star',i)}},i*230);
+  setTimeout(()=>{if(vale())resumen(m,antes,record,primeraVez)},quieto?500:2100);
+}
+function resumen(m,antes,record,primeraVez){
+  openModal('<div class="reward-art">'+worlds[level].medal+'</div><span class="lesson-tag">Isla completada</span><h2 id="modalTitle">'+(level===5?'¡El Reino vuelve a brillar!':'¡Lo has conseguido, Vega!')+'</h2><div class="reward-stats"><div><b>✦ '+score+'</b>Estrellas</div><div><b>×'+mejorCombo+'</b>Mejor combo</div><div><b>⏱ '+reloj(tiempo)+'</b>'+(record&&!primeraVez?'¡Nuevo récord!':'Mejor: '+reloj(saved.tiempos[level]))+'</div></div><div class="medal-list">'+MEDALLAS.map(([e,t],k)=>'<div class="'+(m[k]?'on':'')+'"><i>'+e+'</i><span>'+t+(k===1?' ('+primeras+'/'+retosTotal()+')':k===2?' ('+gemas+'/3)':'')+'</span>'+(m[k]&&!antes[k]?'<b>¡Nueva!</b>':'')+'</div>').join('')+'</div><div class="modal-actions"><button class="primary" id="nextLevel">'+(level<5?'Siguiente isla':'Ver mi colección')+'</button><button class="secondary" id="again">Jugar otra vez</button><button class="secondary" id="backMap">Volver al mapa</button></div>',()=>{
     $('nextLevel').onclick=()=>level<5?startLevel(level+1):show('collection');$('again').onclick=()=>startLevel(level);$('backMap').onclick=()=>{gameState='idle';show('map')}});
   speak(level===5?'¡Has devuelto la luz al Reino de las Estrellas!':'¡Enhorabuena, Vega! Has completado la isla.');
 }
 
 /* ---------- Movimiento ---------- */
-const VEL=270,SALTO=620,GRAV=1500,MUELLE=960; // velocidades en unidades por segundo
+const VEL=270,SALTO=620,DOBLE=510,GRAV=1500,MUELLE=960; // velocidades en unidades por segundo
 const AGUANTE=.65,REGRESO=3.2;                  // segundos que aguanta un cristal y que tarda en volver
 const COYOTE=.1,MEMORIA=.14;                    // margen para saltar tras el borde y antes de tocar suelo
 const acercar=(v,meta,paso)=>v<meta?Math.min(meta,v+paso):Math.max(meta,v-paso);
@@ -329,10 +351,19 @@ function moverNilo(dt){
   const dir=p.golpe>0?0:(input.right?1:0)-(input.left?1:0);
   // Acelera rápido, frena algo más suave y gira con fuerza; en el aire hay menos control.
   const gira=dir&&p.vx*dir<0,ritmo=p.grounded?(gira?3400:dir?1900:2300):(gira?2300:dir?1500:p.golpe?0:700);
-  p.vx=acercar(p.vx,dir*VEL,ritmo*dt);
+  // Turbo: tras correr un rato sin parar, Nilo coge más velocidad.
+  if(p.grounded&&(!dir||gira))p.corre=0;else if(p.grounded&&Math.abs(p.vx)>VEL*.96)p.corre+=dt;
+  const antesT=p.turbo;p.turbo=p.corre>1.5;if(p.turbo&&!antesT){sound('turbo');polvo(p.x,p.y,8,dir)}
+  const tope=VEL*(p.superT>0?1.2:p.turbo?1.16:1);p.vx=acercar(p.vx,dir*tope,ritmo*dt);
   if(dir){if(p.grounded&&gira&&Math.abs(p.vx)>150)polvo(p.x,p.y,2,-dir);p.dir=dir}
   p.aire=p.grounded?0:p.aire+dt;p.buf=Math.max(0,p.buf-dt);
-  if(input.press){p.buf=MEMORIA;input.press=false}
+  p.giroT=Math.max(0,p.giroT-dt);let pulsa=input.press;input.press=false;if(pulsa)p.buf=MEMORIA;
+  // ¿Hay suelo justo debajo? Entonces la pulsación espera al aterrizaje en vez de gastar el giro.
+  const abajo=(d,m=12)=>nivel.terreno.some(t=>!seHaRoto(t)&&p.x+m>t.x&&p.x-m<t.x+t.w&&t.y>=p.y-2&&t.y<p.y+d);
+  if(saved.modo==='facil'&&!p.grounded&&p.vy>120&&dir&&!p.doble&&!abajo(260,26))pulsa=true;
+  if(pulsa&&p.aire>=COYOTE&&!p.doble&&p.golpe<=0&&!(p.vy>0&&abajo(34))){
+    p.doble=true;p.vy=-DOBLE;p.giroT=.46;p.buf=0;p.cortar=false;p.sqv=3;sound('giro');for(let i=0;i<10;i++)particles.push({x:p.x+(i%2?1:-1)*(8+Math.random()*26),y:p.y-20-Math.random()*50,vx:(Math.random()-.5)*120,vy:60+Math.random()*60,life:.45,max:.5,color:i%2?'#ffffff':'#ffd76a',r:3})
+  }
   const solo=saved.modo==='facil'&&p.grounded&&dir&&convieneSaltar(p,dir);
   if((p.buf>0||solo)&&p.aire<COYOTE&&p.golpe<=0){saltar(p,SALTO);p.cortar=!solo;sound('jump');polvo(p.x,p.y,5)}
   // Soltar pronto el botón da un salto más corto.
@@ -353,67 +384,106 @@ function moverNilo(dt){
     for(const t of nivel.terreno)if(!seHaRoto(t)&&p.x+12>t.x&&p.x-12<t.x+t.w&&y0<=t.y+3&&p.y>=t.y&&(!pie||t.y<pie.y))pie=t;
     if(pie){
       if(!enSuelo&&p.vy>260){p.sqv=-Math.min(4.5,p.vy/170);polvo(p.x,pie.y,4)}
-      p.y=pie.y;p.vy=0;p.grounded=true;p.sobre=pie;
+      if(!enSuelo&&p.vy>640)sacudir(.35);
+      p.y=pie.y;p.vy=0;p.grounded=true;p.sobre=pie;p.doble=false;if(!enSuelo)p.giroT=0;
       if(pie.tipo==='fragil'&&mundoT-pie.roto>REGRESO)pie.roto=mundoT;
-      const m=nivel.muelles.find(m=>Math.abs(m.x-p.x)<24&&Math.abs(m.y-p.y)<4);
-      if(m){m.t=mundoT;saltar(p,MUELLE);p.cortar=false;p.sqv=6;sound('muelle');burst(m.x,m.y-30,8,'#ffd0c0')}
+      const m=nivel.muelles.find(m=>Math.abs(m.x-p.x)<(saved.modo==='facil'?72:26)&&Math.abs(m.y-p.y)<4);
+      if(m){m.t=mundoT;saltar(p,MUELLE);sacudir(.4);p.cortar=false;p.sqv=6;sound('muelle');burst(m.x,m.y-30,8,'#ffd0c0')}
     }
   }
   if(antes&&!p.grounded&&p.vy>0&&p.aire===0)p.aire=dt;
   if(p.grounded){const paso=Math.floor(p.walk/Math.PI);p.walk+=dt*Math.abs(p.vx)*.062;if(Math.floor(p.walk/Math.PI)!==paso&&Math.abs(p.vx)>200)polvo(p.x-p.dir*8,p.y,1,p.dir)}
   // Muelle que estira y aplasta a Nilo, y giro suave al cambiar de lado.
+  if((p.superT>0||p.turbo&&p.grounded)&&Math.random()<dt*60)particles.push({x:p.x-p.dir*16,y:p.y-15-Math.random()*60,vx:-p.vx*.2,vy:-15,life:.4,max:.45,color:p.superT>0?['#ff8fb8','#ffe27a','#8ffcff','#b6ff8a'][Math.floor(Math.random()*4)]:'#ffffff',r:p.superT>0?4:2.4});
   p.sqv+=(-p.sq*260-p.sqv*17)*dt;p.sq+=p.sqv*dt;
   p.giro=dir&&gira?.35:acercar(p.giro,1,dt*7);
 }
 function golpear(desde){
-  const p=player;if(p.inv>0)return;
+  const p=player;if(p.inv>0||p.superT>0||p.fiesta)return;
+  const salva=p.escudo>0;if(salva){p.escudo=0;sound('burbuja');flotar(p.x,p.y-110,'¡El escudo te salva!');burst(p.x,p.y-45,22,'#7ff5e0')}
   p.inv=1.5;p.golpe=.28;p.vx=(p.x<desde?-1:1)*250;p.vy=-330;p.grounded=false;p.sobre=null;p.aire=1;p.cortar=false;
-  sound('golpe');burst(p.x,p.y-40,8,'#ff8f9f');perderCorazon();
+  p.giroT=0;p.corre=0;if(salva)return;
+  sound('golpe');burst(p.x,p.y-40,12,'#ff8f9f');sacudir(1);destello('#ff5a6e',.35);congelar=.05;perderCorazon();
 }
 function perderCorazon(){
   if(!modo().corazones)return;corazones--;
-  if(corazones<=0){corazones=modo().corazones;score=Math.max(0,score-5);volver();toast('Vuelves al último portal (−5 ✦)',2200)}
+  if(corazones<=0){corazones=modo().corazones;score=Math.max(0,score-5);volver();calmarJefe();toast('Vuelves al último portal (−5 ✦)',2200)}
   updateHUD();
 }
 function volver(){
-  Object.assign(player,{x:checkpoint.x,y:checkpoint.y,vx:0,vy:0,grounded:true,sobre:null,inv:1.5,golpe:0,sq:0,sqv:0});burst(player.x,player.y-24,9,'#b7fff0');
+  Object.assign(player,{x:checkpoint.x,y:checkpoint.y,vx:0,vy:0,grounded:true,sobre:null,inv:1.5,golpe:0,sq:0,sqv:0,doble:false,giroT:0,corre:0});burst(player.x,player.y-24,9,'#b7fff0');
 }
 // Modo tranquilo: vuelve al borde del hueco y, a la tercera caída, una burbuja lo lleva al otro lado.
 let caidas=0;
 function rescatar(){
   const firmes=nivel.terreno.filter(t=>t.main),atras=firmes.filter(t=>t.x<player.x).pop()||firmes[0],delante=firmes.find(t=>t.x>player.x),g=nivel.portales[opened];
-  volver();
+  volver();calmarJefe();
   if(++caidas>=3&&delante){caidas=0;player.x=Math.min(delante.x+45,g?g.x-60:Infinity);player.y=delante.y;toast('¡Una burbuja te ayuda a cruzar! 🫧')}
   else{player.x=Math.max(checkpoint.x,atras.x+atras.w-110);player.y=player.x===checkpoint.x?checkpoint.y:atras.y;toast('¡Inténtalo otra vez!')}
 }
+/* ---------- Cajas y poderes ---------- */
+const PODERES={
+  est:['¡Lluvia de estrellas! +5',p=>{score+=5;for(let i=0;i<5;i++)setTimeout(()=>sound('star',i*2),i*70);latir('hudEstrellas')}],
+  corazon:['¡Un corazón!',()=>{if(modo().corazones)corazones=Math.min(modo().corazones+1,corazones+1);else score+=5}],
+  iman:['¡Imán de estrellas!',p=>{p.imanT=12}],
+  escudo:['¡Escudo burbuja!',p=>{p.escudo=1}],
+  super:['¡Súper Nilo!',p=>{p.superT=9;musica.rapida=1.28}]
+};
+function abrirCaja(c){
+  const [txt,f]=PODERES[c.premio];c.rota=true;f(player);sound('caja');if(c.premio!=='est')sound('poder');congelar=.04;sacudir(.6);
+  for(const k of['#ffd76a','#ffffff'])burst(c.x,c.y,18,k);flotar(c.x,c.y-34,txt,'grande');updateHUD();
+}
+let poderVisto='';
+function pintarPoderes(){ // un círculo que se vacía mientras dura cada poder
+  const p=player,l=[];if(p.superT>0)l.push(['super','★',p.superT/9]);if(p.imanT>0)l.push(['iman','🧲',p.imanT/12]);if(p.escudo>0)l.push(['escudo','🫧',1]);
+  const k=l.map(x=>x[0]).join();if(k!==poderVisto){poderVisto=k;$('poderes').innerHTML=l.map(([n,e])=>'<span class="poder '+n+'"><b>'+e+'</b></span>').join('')}
+  l.forEach((x,i)=>$('poderes').children[i].style.setProperty('--q',x[2]*360+'deg'));
+}
+function latir(id){const e=$(id);e.classList.remove('late');void e.offsetWidth;e.classList.add('late')}
 function tocarCosas(){
   const p=player,cy=p.y-36,cerca=(o,dx,dy)=>Math.abs(p.x-o.x)<dx&&Math.abs(cy-o.y)<dy;
-  for(const s of nivel.estrellas)if(!s.taken&&cerca(s,36,46)){s.taken=true;score++;sound('star');burst(s.x,s.y,8,'#ffeb8a');updateHUD()}
-  for(const g of nivel.gemas)if(!g.cogida&&cerca(g,34,48)){g.cogida=true;gemas++;score+=3;sound('gema');burst(g.x,g.y,20,'#ff9ede');updateHUD();toast('¡Gema '+gemas+' de 3! 💎')}
-  for(const k of nivel.llaves)if(!k.cogida&&cerca(k,36,48)){k.cogida=true;sound('llave');burst(k.x,k.y,16,'#ffd24d');updateHUD();if(saved.modo!=='facil')toast('¡Tienes la llave! 🗝️')}
-  for(const e of nivel.enemigos){
-    if(e.muerto||Math.abs(p.x-e.x)>32||p.y<e.y-40||p.y-70>e.y)continue;
-    if(p.vy>40&&p.y<e.y-8){e.muerto=mundoT;score++;saltar(p,430);sound('pisar');burst(e.x,e.y-14,14,COLOR_BICHO[level][0]);updateHUD()}
-    else golpear(e.x);
+  if(p.imanT>0)for(const s of nivel.estrellas)if(!s.taken){const dx=p.x-s.x,dy=cy-s.y,d=Math.hypot(dx,dy);if(d<230&&d>1){const v=Math.min(1,.055+4/d);s.x+=dx*v;s.y+=dy*v}}
+  for(const s of nivel.estrellas)if(!s.taken&&cerca(s,36,46)){
+    s.taken=true;score++;combo=comboT>0?combo+1:1;comboT=1.5;mejorCombo=Math.max(mejorCombo,combo);sound('star',combo-1);burst(s.x,s.y,7,'#ffeb8a');
+    if(combo%10===0){score+=3;sound('combo');flotar(p.x,p.y-120,'¡Combo ×'+combo+'! +3','grande');burst(p.x,p.y-60,24,'#ff9ede')}else if(combo>2)flotar(s.x,s.y-14,'×'+combo);
+    updateHUD();latir('hudEstrellas');
   }
-  for(const s of nivel.pinchos)if(Math.abs(p.x-s.x)<s.w/2+5&&p.y>s.y-17&&p.y<s.y+8){golpear(s.x);break}
+  for(const g of nivel.gemas)if(!g.cogida&&cerca(g,34,48)){g.cogida=true;gemas++;score+=3;sound('gema');for(const c of['#ff9ede','#ffffff'])burst(g.x,g.y,20,c);destello('#ff9ede',.3);updateHUD();latir('hudGemas');flotar(g.x,g.y-20,'¡Gema '+gemas+' de 3!','grande')}
+  for(const k of nivel.llaves)if(!k.cogida&&cerca(k,36,48)){k.cogida=true;sound('llave');burst(k.x,k.y,22,'#ffd24d');destello('#ffd24d',.25);updateHUD();latir('keyChip');if(saved.modo!=='facil')flotar(k.x,k.y-20,'¡Tienes la llave!','grande')}
+  // Cajas sorpresa: se rompen de un cabezazo o con el giro.
+  for(const c of nivel.cajas)if(!c.rota&&Math.abs(p.x-c.x)<40){
+    const cab=p.y-88,desdeAbajo=p.vy<-20&&cab<c.y+24&&cab>c.y-26,cercaC=p.y>c.y-22&&cab<c.y+24;
+    if(desdeAbajo||cercaC&&(p.giroT>0||p.superT>0)||p.vy>60&&Math.abs(p.y-(c.y-20))<16){if(desdeAbajo)p.vy=70;else if(p.vy>60)saltar(p,430),p.doble=false;abrirCaja(c)}
+  }
+  for(const e of nivel.enemigos){
+    if(e.muerto||Math.abs(p.x-e.x)>34||p.y<e.y-42||p.y-70>e.y)continue;
+    const gira=p.giroT>0||p.superT>0;
+    if(gira||p.vy>40&&p.y<e.y-8){
+      e.muerto=mundoT;score+=2;congelar=.045;if(gira){e.lanzado=p.x<e.x?1:-1;if(!p.grounded&&p.vy>0)p.vy=-300}else{saltar(p,input.jump?560:430);p.doble=false}
+      sound('pisar');sacudir(.5);burst(e.x,e.y-20,18,COLOR_BICHO[level][0]);flotar(e.x,e.y-50,'+2');updateHUD();latir('hudEstrellas');
+    }else golpear(e.x);
+  }
+  for(const s of nivel.pinchos)if(Math.abs(p.x-s.x)<s.w/2+5&&p.y>s.y-17&&p.y<s.y+8){if(p.superT>0&&p.vy>=0){saltar(p,430);sound('pisar')}else golpear(s.x);break}
   if(p.y>ALTO+90){sound('golpe');if(modo().corazones>0){volver();perderCorazon()}else rescatar()}
 }
 function physics(dt){
   if(gameState!=='playing')return;
   const p=player;tiempo+=dt;
   if(tiempo>6||tiempo>3&&p.x>260)$('tutorial').classList.add('hidden');
-  moverMundo(dt);moverNilo(dt);tocarCosas();
+  moverMundo(dt);moverNilo(dt);tocarCosas();actualizarJefe(dt);if(gameState!=='playing')return;
+  comboT=Math.max(0,comboT-dt);p.imanT=Math.max(0,p.imanT-dt);if(p.superT>0){p.superT=Math.max(0,p.superT-dt);if(!p.superT)musica.rapida=1}
   const i=opened,g=nivel.portales[i];
   if(g&&p.x>=g.x-35){
     p.x=g.x-35;p.vx=Math.min(0,p.vx);
     if(saved.modo==='facil'||nivel.llaves[i].cogida){if(p.grounded||p.y>g.y-60)gateChallenge(i)}
-    else if(tiempo-avisoLlave>2.5){avisoLlave=tiempo;toast('Falta la llave 🗝️ ¡Búscala por arriba!',2200)}
+    else if(tiempo-avisoLlave>2.5){avisoLlave=tiempo;toast('Falta la llave. ¡Búscala por arriba!',2200);sound('wrong')}
   }
-  if(opened===nivel.portales.length&&p.x>=nivel.meta-27)finishLevel();
+  if(opened===nivel.portales.length&&p.x>=nivel.meta-27&&(!nivel.jefe||nivel.jefe.estado==='libre'))finishLevel();
   // La cámara se adelanta hacia donde mira Nilo y sube cuando él sube.
-  const objetivo=clamp(p.x-W*.42+p.dir*Math.min(70,W*.08),0,Math.max(0,nivel.meta+150-W));
-  cam+=(objetivo-cam)*Math.min(1,dt*4.5);camY+=(clamp(250-p.y,0,260)-camY)*Math.min(1,dt*4);
+  let objetivo=p.x-W*.42+p.dir*Math.min(70,W*.08),lento=4.5;const jf=nivel.jefe;
+  if(jf&&(jefeActivo(jf)||jf.estado==='vencido')){objetivo=(W>780?(jf.izq+jf.der)/2:p.x*.6+jf.x*.4)-W/2;lento=2.4}
+  objetivo=clamp(objetivo,0,Math.max(0,nivel.meta+190-W));
+  cam+=(objetivo-cam)*Math.min(1,dt*lento);camY+=(clamp(250-p.y,0,260)-camY)*Math.min(1,dt*4);
 }
 let relojVisto='';
 function tick(t){
@@ -421,13 +491,18 @@ function tick(t){
   const dt=Math.min(.1,Math.max(0,(t-last)/1000||.016));last=t;if(scene!=='game')return;
   if(gameState==='playing'||gameState==='question')sumarTiempo(dt);
   clock+=dt;
+  // Cámara: entra desde lejos al empezar, se abre con el jefe y vuelve sola a su sitio.
+  const zm=gameState==='complete'?.86:nivel.jefe&&jefeActivo(nivel.jefe)?1.1:player.superT>0||player.turbo?1.05:1;
+  vista.zoom+=(zm-vista.zoom)*Math.min(1,dt*2.6);vista.temblor*=Math.exp(-dt*7);vista.destello=Math.max(0,vista.destello-dt*1.6);
   if(gameState==='playing'){
-    const n=Math.max(1,Math.ceil(dt/.0125));for(let i=0;i<n;i++)physics(dt/n);
+    // Al golpear algo, el juego se detiene un instante: da sensación de fuerza.
+    if(congelar>0)congelar-=dt;else{const n=Math.max(1,Math.ceil(dt/.0125));for(let i=0;i<n&&congelar<=0;i++)physics(dt/n)}
+    pintarPoderes();
     const r=reloj(tiempo);if(r!==relojVisto)$('timer').textContent=relojVisto=r;
-    $('progressBar').style.width=Math.min(100,player.x/nivel.meta*100)+'%';
+    $('progreso').style.setProperty('--p',Math.min(100,player.x/nivel.meta*100)+'%');
   }
   for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=160*dt;p.life-=dt}particles=particles.filter(p=>p.life>0);
-  render();
+  render(dt);
 }
 refreshHome();
 requestAnimationFrame(tick);

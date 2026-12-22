@@ -11,9 +11,25 @@
 <meta name="apple-mobile-web-app-title" content="Vega">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="preload" href="fuentes/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="g-oro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a0"/><stop offset=".5" stop-color="#ffcf3a"/><stop offset="1" stop-color="#ff9a1f"/></linearGradient>
+<linearGradient id="g-rojo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9db0"/><stop offset=".5" stop-color="#ff4d6d"/><stop offset="1" stop-color="#c4183f"/></linearGradient>
+<linearGradient id="g-rosa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd3f2"/><stop offset=".5" stop-color="#ff62c0"/><stop offset="1" stop-color="#b8218a"/></linearGradient>
+<linearGradient id="g-azul" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9f3ff"/><stop offset=".5" stop-color="#3fb8ff"/><stop offset="1" stop-color="#6a4df0"/></linearGradient>
+<symbol id="i-estrella" viewBox="0 0 32 32"><path d="M16 2.5l4 8.4 9.2 1.2-6.7 6.4 1.7 9.1L16 23.1l-8.2 4.5 1.7-9.1-6.7-6.4 9.2-1.2z" fill="url(#g-oro)" stroke="#a85a08" stroke-width="2" stroke-linejoin="round"/><path d="M16 6.8l-2.6 5.6-5.4.8" fill="none" stroke="#fffbd8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-corazon" viewBox="0 0 32 32"><path d="M16 28C-2 16 4 4 11 4c3 0 5 2 5 4 0-2 2-4 5-4 7 0 13 12-5 24z" fill="url(#g-rojo)" stroke="#7a0f2c" stroke-width="2"/><ellipse cx="10" cy="10.5" rx="2.6" ry="3.6" fill="#fff" opacity=".75" transform="rotate(35 10 10.5)"/></symbol>
+<symbol id="i-gema" viewBox="0 0 32 32"><path d="M9 5h14l6 8-13 15L3 13z" fill="url(#g-rosa)" stroke="#6e0f55" stroke-width="2" stroke-linejoin="round"/><path d="M3 13h26M9 5l3 8 4 15 4-15 3-8" fill="none" stroke="#ffe3f7" stroke-width="1.3" opacity=".8"/></symbol>
+<symbol id="i-llave" viewBox="0 0 32 32"><path d="M11 3a8 8 0 0 1 3 15.4V21h5v4h-5v4h-6V18.4A8 8 0 0 1 11 3zm0 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" fill="url(#g-oro)" stroke="#8a4a08" stroke-width="2" stroke-linejoin="round" fill-rule="evenodd" transform="translate(4)"/></symbol>
+<symbol id="i-portal" viewBox="0 0 32 32"><path d="M5 29V15a11 11 0 0 1 22 0v14h-5V15a6 6 0 0 0-12 0v14z" fill="#e6d2b4" stroke="#5a4530" stroke-width="2" stroke-linejoin="round"/><path d="M10 29V15a6 6 0 0 1 12 0v14z" fill="url(#g-azul)"/></symbol>
+<symbol id="i-reloj" viewBox="0 0 32 32"><circle cx="16" cy="17" r="11.5" fill="#fffbe9" stroke="#3b4a6b" stroke-width="3"/><path d="M16 10v7l5 3" fill="none" stroke="#e0506e" stroke-width="3" stroke-linecap="round"/><path d="M13 3h6" stroke="#3b4a6b" stroke-width="3" stroke-linecap="round"/></symbol>
+<symbol id="i-pausa" viewBox="0 0 32 32"><path d="M9 6h5v20H9zM18 6h5v20h-5z" fill="#fff"/></symbol>
+<symbol id="i-flecha" viewBox="0 0 32 32"><path d="M20 5L9 16l11 11" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-salto" viewBox="0 0 32 32"><path d="M6 18L16 8l10 10M6 27l10-10 10 10" fill="none" stroke="#7a3d05" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
 <main id="app">
 <section id="home" class="screen home">
   <div class="home-art"></div><div class="home-shade"></div>
@@ -35,10 +51,26 @@
 </section>
 <section id="game" class="screen game hidden">
   <canvas id="worldCanvas" role="img" aria-label="Mundo de plataformas de Nilo"></canvas>
-  <div class="game-top"><button class="round glass dark" id="pause" aria-label="Pausar partida">Ⅱ</button><div class="level-pill"><span id="levelName">Prado de las Letras</span><div class="meter"><div id="progressBar"></div></div></div><div class="score-pill"><span class="star-small">✦</span> <b id="score">0</b><span class="hud-sep"></span><span class="gem-small">◆</span><b id="gatesScore">0/5</b></div></div>
-  <div class="game-info"><span class="chip hearts" id="hearts" role="img"></span><span class="chip key" id="keyChip">🗝️</span><span class="chip">💎 <b id="gemsScore">0/3</b></span><span class="chip time" aria-label="Tiempo">⏱ <b id="timer">0:00</b></span></div>
-  <div id="tutorial" class="tutorial"><div class="tutorial-icon">↔</div><div><b>¡Vamos, Nilo!</b><span id="tutorialText"></span></div></div>
-  <div class="controls"><div class="move-controls" id="moveControls"><button class="control" id="left" aria-label="Mover a la izquierda">‹</button><button class="control" id="right" aria-label="Mover a la derecha">›</button></div><button class="control jump" id="jump" aria-label="Saltar"><span>↑</span><small>SALTO</small></button></div>
+  <div class="hud">
+    <button class="hud-pausa" id="pause" aria-label="Pausar partida"><svg><use href="#i-pausa"/></svg></button>
+    <div class="hud-fila">
+      <span class="hud-pieza hearts" id="hearts" role="img"></span>
+      <span class="hud-pieza estrellas" id="hudEstrellas"><svg><use href="#i-estrella"/></svg><b id="score">0</b></span>
+      <span class="hud-pieza" id="hudGemas"><svg><use href="#i-gema"/></svg><b id="gemsScore">0/3</b></span>
+      <span class="hud-pieza key" id="keyChip" aria-label="Llave"><svg><use href="#i-llave"/></svg></span>
+    </div>
+    <div class="hud-fila derecha">
+      <span class="hud-pieza" aria-label="Portales abiertos"><svg><use href="#i-portal"/></svg><b id="gatesScore">0/5</b></span>
+      <span class="hud-pieza time" aria-label="Tiempo"><svg><use href="#i-reloj"/></svg><b id="timer">0:00</b></span>
+    </div>
+  </div>
+  <div class="progreso" id="progreso" aria-hidden="true"><i></i><img src="assets/icono-192.png" alt=""></div>
+  <div class="poderes" id="poderes"></div>
+  <div class="jefe hidden" id="jefe"><b>Rey Gruñón</b><span id="jefeVida"></span></div>
+  <div class="flotantes" id="flotantes" aria-hidden="true"></div>
+  <div class="titulo hidden" id="titulo"><small id="levelNum">Isla 1</small><strong id="levelName">Prado de las Letras</strong></div>
+  <div id="tutorial" class="tutorial"><span id="tutorialText"></span></div>
+  <div class="controls"><div class="move-controls" id="moveControls"><button class="control" id="left" aria-label="Mover a la izquierda"><svg><use href="#i-flecha"/></svg></button><button class="control" id="right" aria-label="Mover a la derecha"><svg style="transform:scaleX(-1)"><use href="#i-flecha"/></svg></button></div><button class="control jump" id="jump" aria-label="Saltar"><svg><use href="#i-salto"/></svg></button></div>
 </section>
 <section id="collection" class="screen collection hidden">
   <header class="map-header"><button class="round" data-back="home" aria-label="Volver a inicio">‹</button><div><span class="eyebrow">TUS LOGROS</span><h2>El cofre de Vega</h2></div><div class="map-count" id="collectionCount">✦ 0</div></header>
@@ -52,9 +84,13 @@
 <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div id="modalCard" class="modal-card" tabindex="-1"></div></div>
 <div class="toast hidden" id="toast" aria-live="polite"></div>
 </main>
-<script src="preguntas.js?v=3"></script>
-<script src="niveles.js?v=3"></script>
-<script src="dibujo.js?v=3"></script>
-<script src="game.js?v=3"></script>
+<script src="preguntas.js?v=4"></script>
+<script src="temas3d.js?v=4"></script>
+<script src="jefe.js?v=4"></script>
+<script src="niveles.js?v=4"></script>
+<script src="dibujo.js?v=4"></script>
+<script src="sonido.js?v=4"></script>
+<script src="game.js?v=4"></script>
+<script type="module" src="mundo3d.js?v=4"></script>
 </body>
 </html>

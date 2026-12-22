@@ -55,3 +55,46 @@
 .bandeja .pieza.fija{outline:3px solid #7fe08f}
 .continue:disabled{filter:grayscale(1);opacity:.5}
 @media(max-height:500px) and (orientation:landscape){.reto-fila{margin:2px 0}.big-visual.mini{font-size:1.9rem}.huecos{padding:5px 0}.hueco{height:46px;min-width:46px}.pieza{height:44px;min-width:44px;font-size:1.35rem}.piezas{min-height:58px;padding:7px}.bandeja{min-height:60px;margin:4px 0;padding:5px}.pieza.moneda{width:48px;height:48px;font-size:1rem}.pieza.billete{width:76px;height:44px}.suma{margin-bottom:4px;font-size:.95rem}}
+
+/* ===== Versión 4: aire de videojuego ===== */
+@font-face{font-family:"Lilita One";src:url(fuentes/lilita-one.woff2) format("woff2");font-display:swap}
+:root{--rot:"Lilita One","Trebuchet MS",sans-serif;--contorno:0 2px 0 #0c2440,0 -1px 0 #0c2440,1.5px 0 0 #0c2440,-1.5px 0 0 #0c2440,1.5px 1.5px 0 #0c2440,-1.5px 1.5px 0 #0c2440,0 4px 6px #0006}
+.home h1,.map-header h2,.primary,.world-text b,.modal-card h2,.treasure strong{font-family:var(--rot);font-weight:400;letter-spacing:.005em}
+.home h1{line-height:1.02}
+#mundo3d{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+/* Marcador */
+.hud{position:absolute;z-index:4;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));display:flex;align-items:flex-start;gap:8px 12px;pointer-events:none;font-family:var(--rot);color:#fff}
+.hud-pausa{pointer-events:auto;flex:none;width:48px;height:48px;border-radius:50%;background:linear-gradient(#5fb8f2,#2a6fc4);border:3px solid #fff;box-shadow:0 4px 0 #173f78,0 6px 14px #0005;display:grid;place-items:center}.hud-pausa svg{width:24px;height:24px}.hud-pausa:active{transform:translateY(3px);box-shadow:0 1px 0 #173f78}
+.hud-fila{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;min-height:48px}.hud-fila.derecha{margin-left:auto;justify-content:flex-end}
+.hud-pieza{display:inline-flex;align-items:center;gap:5px;font-size:clamp(1.2rem,2.6vw,1.6rem);line-height:1;font-variant-numeric:tabular-nums;text-shadow:var(--contorno);white-space:nowrap}.hud-pieza b{font-weight:400}
+.hud-pieza svg{width:clamp(28px,4vw,36px);height:clamp(28px,4vw,36px);filter:drop-shadow(0 2px 2px #0006);flex:none}
+.hearts{gap:1px}.hearts i{display:inline-block;transition:transform .2s}.hearts i:not(.on) svg{filter:grayscale(1) brightness(.45);opacity:.65}.hearts i:not(.on){transform:scale(.82)}
+.estrellas{font-size:clamp(1.4rem,3vw,1.95rem)}
+.key,.key.on{background:none;padding:0;animation:none}.key{filter:grayscale(1) brightness(.5);opacity:.6}.key.on{filter:none;opacity:1}.key.on svg{animation:brinca 1.1s ease-in-out infinite}
+.late{animation:late .32s ease-out}
+.progreso{position:absolute;z-index:3;left:56%;top:calc(23px + env(safe-area-inset-top));width:min(20vw,260px);height:12px;margin-left:calc(min(20vw,260px)/-2);border-radius:8px;background:#0c2440a8;border:2px solid #ffffffd0;--p:0%}
+.progreso i{display:block;height:100%;width:var(--p);border-radius:6px;background:linear-gradient(#fff2a0,#ffb52e)}.progreso img{position:absolute;top:50%;left:var(--p);width:30px;height:30px;border-radius:50%;border:2px solid #fff;transform:translate(-50%,-50%);box-shadow:0 2px 5px #0006}
+.poderes{position:absolute;z-index:4;left:calc(16px + env(safe-area-inset-left));top:calc(72px + env(safe-area-inset-top));display:flex;gap:10px;pointer-events:none}
+.poder{--q:360deg;width:54px;height:54px;border-radius:50%;padding:5px;background:conic-gradient(var(--cp) var(--q),#0c244099 0);box-shadow:0 3px 8px #0006;animation:pop .3s}.poder b{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:#fff;font-size:1.5rem;color:#f0a018}.super{--cp:#ffb52e}.iman{--cp:#4aa8ff}.escudo{--cp:#4fe0c4}
+.jefe{position:absolute;z-index:4;left:50%;top:calc(52px + env(safe-area-inset-top));transform:translateX(-50%);display:grid;justify-items:center;gap:5px;font-family:var(--rot);color:#ffe0f0;font-size:1.35rem;text-shadow:var(--contorno);animation:pop .4s}.jefe b{font-weight:400}.jefe span{display:flex;gap:6px}.jefe i{width:58px;height:17px;border-radius:9px;background:#0c2440b0;border:2px solid #fff}.jefe i.on{background:linear-gradient(#ff8fb0,#e0244f)}
+/* Textos que saltan de las cosas */
+.flotantes{position:absolute;inset:0;z-index:5;overflow:hidden;pointer-events:none;font-family:var(--rot)}
+.flota{position:absolute;transform:translate(-50%,-50%);color:#fff;font-size:1.35rem;text-shadow:var(--contorno);white-space:nowrap;animation:flota 1.05s ease-out forwards}.flota.grande{font-size:clamp(1.5rem,4.2vw,2.3rem);color:#ffe45c}
+.titulo{position:absolute;z-index:6;left:0;right:0;top:27%;display:grid;justify-items:center;gap:2px;pointer-events:none;font-family:var(--rot);text-align:center;animation:titulo 2.5s ease-in-out both}.titulo small{color:#fff;font-size:clamp(1.1rem,3vw,1.6rem);text-shadow:var(--contorno)}.titulo strong{font-weight:400;font-size:clamp(2.1rem,7.5vw,4.6rem);line-height:1.02;color:#ffdf4e;text-shadow:0 3px 0 #b4560c,0 6px 0 #0c2440,2px 2px 0 #0c2440,-2px 2px 0 #0c2440,2px -2px 0 #0c2440,-2px -2px 0 #0c2440,0 12px 24px #0007}
+.tutorial{top:auto;bottom:calc(26px + env(safe-area-inset-bottom));padding:10px 20px;background:#0c2440cc;color:#fff;border-radius:22px;box-shadow:none;max-width:min(56vw,520px);text-align:center}.tutorial span{font-size:.98rem;font-weight:600}
+.toast{font-family:var(--rot);font-weight:400;font-size:1.15rem;letter-spacing:.01em}
+/* Mandos */
+.control{border-radius:50%;background:radial-gradient(circle at 50% 30%,#5fb8f2c0,#1d5aa8c0);border:3px solid #ffffffd8;box-shadow:0 5px 0 #0f356799,0 8px 18px #0004;backdrop-filter:none}.control svg{width:46%;height:46%}.control.pressed{background:#8fd4ffd8}
+.jump{width:clamp(78px,16vw,112px);height:clamp(78px,16vw,112px);grid-template-rows:none;padding:0;background:radial-gradient(circle at 50% 28%,#fff0a0,#ffb52e 70%);box-shadow:0 6px 0 #b8650c,0 9px 20px #0004}.jump svg{width:56%;height:56%}.jump.pressed{background:#fff0a0}
+/* Mapa con vistas reales de cada isla */
+.world-image{height:clamp(128px,21vw,190px)}.world-image:after{background:linear-gradient(0deg,#0c244066,transparent 45%)}.world-card{border-radius:26px;border:4px solid #fff;box-shadow:0 7px 0 #7fae9c,0 14px 26px #2b5a5040}.world-card:disabled .world-image:before{filter:grayscale(.8) brightness(.7)!important}
+.world-nilo{position:absolute;left:12px;bottom:10px;width:56px;height:56px;border-radius:50%;border:3px solid #fff;box-shadow:0 4px 8px #0006;animation:brinca 1.2s ease-in-out infinite}
+.world-text b{font-size:clamp(1.15rem,2.3vw,1.45rem)}
+.opciones{display:flex;gap:10px;flex-wrap:wrap}
+.reward-stats{flex-wrap:wrap}
+@keyframes late{40%{transform:scale(1.35)}}@keyframes brinca{50%{transform:translateY(-5px)}}
+@keyframes flota{0%{opacity:0;transform:translate(-50%,-10%) scale(.4)}18%{opacity:1;transform:translate(-50%,-70%) scale(1.18)}30%{transform:translate(-50%,-75%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-190%)}}
+@keyframes titulo{0%{opacity:0;transform:scale(1.5)}14%{opacity:1;transform:scale(1)}80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.96) translateY(-14px)}}
+@media(max-width:700px) and (orientation:portrait){.hud{gap:6px}.hud-pausa{width:42px;height:42px}.hud-fila{gap:3px 9px;min-height:42px}.hud-fila.derecha{flex-direction:column;align-items:flex-end}.hud-pieza{font-size:1.15rem}.hud-pieza svg{width:26px;height:26px}.progreso{top:calc(98px + env(safe-area-inset-top));width:70vw;margin-left:-35vw}.poderes{top:calc(122px + env(safe-area-inset-top))}.jefe{top:calc(124px + env(safe-area-inset-top))}.tutorial{bottom:calc(128px + env(safe-area-inset-bottom));max-width:88vw}.control{width:78px;height:78px}.jump{width:92px;height:92px}.world-nilo{width:44px;height:44px;left:7px;bottom:7px}}
+@media(max-height:500px) and (orientation:landscape){.hud-pausa{width:42px;height:42px}.hud-fila{min-height:42px}.poderes{top:60px}.poder{width:46px;height:46px}.jefe{top:44px;font-size:1.1rem}.jefe i{height:13px}.titulo{top:22%}.tutorial{bottom:16px}.tutorial span{font-size:.86rem}.control{width:70px;height:70px}.jump{width:86px;height:86px}}
+@media(prefers-reduced-motion:reduce){.flota,.titulo{animation:none!important}}
