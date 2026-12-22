@@ -96,7 +96,7 @@ function toast(text,ms=1800){$('toast').textContent=text;$('toast').classList.re
 // Texto que sale de un punto del mundo y se desvanece: "+5", "¡Combo!"…
 function flotar(x,y,txt,clase=''){
   const c=$('flotantes');if(c.children.length>9)c.firstChild.remove();const [l,t]=proyectar(x,y),e=document.createElement('span');
-  e.className='flota '+clase;e.textContent=txt;e.style.left=clamp(l,8,92)+'%';e.style.top=clamp(t,16,86)+'%';c.append(e);setTimeout(()=>e.remove(),1100);
+  e.className='flota '+clase;e.textContent=txt;e.style.top=clamp(t,16,86)+'%';c.append(e);const m=e.offsetWidth/(c.clientWidth||1)*50+1;e.style.left=clamp(l,m,Math.max(m,100-m))+'%';setTimeout(()=>e.remove(),1100);
 }
 // Efectos de cámara que comparten el juego y los gráficos.
 const vista={zoom:1,temblor:0,sube:0,dx:0,destello:0,color:'#ffffff'};let congelar=0;
