@@ -146,7 +146,7 @@ window.addEventListener('pagehide',persist);
 /* ---------- Partida ---------- */
 function startLevel(i){
   if(i>saved.unlocked)return;
-  level=i;nivel=construirNivel(i);particles=[];score=opened=llavesUsadas=gemas=primeras=tiempo=cam=camY=clock=mundoT=combo=comboT=mejorCombo=congelar=0;
+  level=i;nivel=window.mundo3?.tomarPrevia(i)||construirNivel(i);particles=[];score=opened=llavesUsadas=gemas=primeras=tiempo=cam=camY=clock=mundoT=combo=comboT=mejorCombo=congelar=0;
   avisoLlave=-9;caidas=0;usadas=new Set();corazones=modo().corazones;
   const y=nivel.terreno[0].y;checkpoint={x:105,y};
   player={x:105,y,vx:0,vy:0,grounded:true,dir:1,giro:1,walk:0,sq:0,sqv:0,aire:0,buf:0,inv:0,golpe:0,sobre:null,cortar:false,doble:false,giroT:0,corre:0,turbo:false,escudo:0,imanT:0,superT:0,fiesta:false};

@@ -408,7 +408,7 @@ function vaciar(g){g.traverse(o=>{if(o.geometry&&!Object.values(G).flat().includ
 function giroColor(g,s){const a=g*PI/180,c=cos(a),n=sin(a),h=new T.Matrix3().set(.213+c*.787-n*.213,.715-c*.715-n*.715,.072-c*.072+n*.928,.213-c*.213+n*.143,.715+c*.285+n*.14,.072-c*.072-n*.283,.213-c*.213-n*.787,.715-c*.715+n*.715,.072+c*.928+n*.072),q=new T.Matrix3().set(.213+.787*s,.715-.715*s,.072-.072*s,.213-.213*s,.715+.285*s,.072-.072*s,.213-.213*s,.715-.715*s,.072+.928*s);return q.multiply(h)}
 const AIRE={petalos:['#ffb3d1','#fff0f6',.17,[-.5,-.55,.5],1],hojas:['#ff9d3a','#ffd45e',.2,[-.7,-.6,.6],1],luciernagas:['#d9ff6a','#fff3a0',.24,[.12,.1,.7],0],chispas:['#7deaff','#ff9bf5',.2,[.05,.28,.35],0],polvo:['#cfe6ff','#fff',.15,[-.12,.06,.3],0],brillos:['#ffe08a','#fff',.19,[-.1,-.2,.35],0]};
 function construir(){
-  visto=nivel;if(nivel3d){escena.remove(nivel3d.g);vaciar(nivel3d.g)}
+  visto=nivel;if(nivel3d){const v=nivel3d.g;escena.remove(v);if(calor)calor.then(()=>vaciar(v));else vaciar(v)}
   const t=TEMAS[level],g=new T.Group(),N={g,t,terr:[],muelles:[],portales:[],llaves:[],gemas:[],cajas:[],bichos:[],cascadas:[],ondas:[]};nivel3d=N;escena.add(g);trozos=[];
   // Luz y ambiente
   escena.fog=new T.Fog(t.niebla,30,95);sol.color.set(t.sol[0]);sol.intensity=t.sol[1];hemi.color.set(t.cielo[0]);hemi.groundColor.set(t.cielo[1]);hemi.intensity=t.cielo[2];relleno.color.set(t.cielo[0]);relleno.intensity=level===3?.7:1.15;U.borde.value.set(t.borde);
@@ -462,7 +462,7 @@ function construir(){
   N.frente=[];for(let x=-6,i=0;x<finX;i++){const m=new T.Mesh(new T.PlaneGeometry(5.4,3.4),new T.MeshBasicMaterial({map:texFrente,color:cf,transparent:true,depthWrite:false,fog:false}));m.position.set(x,-.25-az(i,3)*.6,4.4+az(i,1)*1.3);m.scale.x=az(i,2)<.5?-1:1;m.renderOrder=25;g.add(m);N.frente.push(m);x+=6+az(i,4)*7}
   if(t.rayos)for(let x=0,i=0;x<finX+10;i++){const m=new T.Mesh(new T.PlaneGeometry(3+az(i,1)*3.5,19),new T.MeshBasicMaterial({map:texRayo,color:t.sol[0],transparent:true,opacity:.2,blending:T.AdditiveBlending,depthWrite:false,fog:false}));m.position.set(x,6,-3.4-az(i,2)*5);m.rotation.z=-.5;m.renderOrder=3;m.k=i;m.f=t.rayos;g.add(m);(N.rayos=N.rayos||[]).push(m);x+=5+az(i,3)*6}
   if(t.techo){const L=nuevoL();for(let x=-6,i=0;x<finX+8;i++){const h=1.4+az(i,1)*2.6,z=-3-az(i,2)*3.5;L.roca.add(G.estal,mat(x,11.2,z,.75+az(i,3)*.55,h*1.35,.7,0,i*2,0),col(t.roca[0]).multiplyScalar(.75),t.roca[1]);if(i%3===0)L.luz.add(G.cristal,mat(x+.7,9.4,z+.3,.17,-1.5,.17,0,i,.15),'#c23ad0','#8ff7ff');x+=.9+az(i,4)*1.3}cerrarL(L,g,false)}
-  ultimo=performance.now();ms=cuenta=0;
+  ultimo=performance.now();ms=0;tiempos=[];
 }
 function crearCristal(w,s){ // plataforma que se rompe: losa de cristal agrietada
   const g=new T.Group(),L=new Lote(),n=max(3,Math.round(w/.42));for(let i=0;i<n;i++)for(let j=0;j<3;j++){const x=(i+.5)/n*w-w/2,h=.34+az(i,j,s)*.5*(j===1?1.3:.7);L.add(G.cubo,mat(x,-h/2,.52-j*.55,w/n*.94,h,.52,0,(az(i,j,1)-.5)*.12,(az(i,j,2)-.5)*.05),level>=3?'#3f58d8':'#3aa0c8',az(i,j,3)>.5?'#e2fbff':'#a9e8ff')}
@@ -574,9 +574,10 @@ function pintar(){
   f.a.value=rt.texture;f.des.value=vista.destello;f.dc.value.set(vista.color);r.setRenderTarget(null);r.render(post.final,post.cam);
 }
 /* Calidad adaptable: si el dispositivo no llega, se quitan efectos poco a poco. */
-let ms=0,cuenta=0,ultimo=0;
+let ms=0,tiempos=[],ultimo=0;
 function vigilar(){
-  const a=performance.now(),d=a-ultimo;ultimo=a;if(d>1500||gameState!=='playing')return;ms+=d;if(++cuenta<75&&ms<2600)return;const m=ms/cuenta;ms=cuenta=0;
+  const a=performance.now(),d=a-ultimo;ultimo=a;if(d>1500||gameState!=='playing')return;ms+=d;tiempos.push(d);if(tiempos.length<75&&(ms<2600||tiempos.length<9))return;
+  const m=tiempos.sort((x,y)=>x-y)[tiempos.length>>1];ms=0;tiempos=[]; // la mediana: un parón suelto no cuenta
   if(window.PRUEBA)return;const guardar=v=>{try{localStorage.setItem('vega-calidad',v)}catch{}};
   if(m>48&&calidad===0){guardar(-1);return apagar('el dispositivo va justo')}
   if(m>25&&calidad>0){calidad=max(0,calidad-(m>60?2:1));if(calidad<=1){sol.shadow.mapSize.set(1024,1024);if(sol.shadow.map){sol.shadow.map.dispose();sol.shadow.map=null}}if(calidad===0){sol.castShadow=false;R.shadowMap.enabled=false}medir();guardar(calidad)}
@@ -597,6 +598,24 @@ const render2D=globalThis.render,resize2D=globalThis.resize,proyectar2D=globalTh
 const vp=new T.Vector3();
 function proyectar3(x,y){vp.set(X(x),Y(y),0).project(camara);return[(vp.x*.5+.5)*100,(.5-vp.y*.5)*100]}
 
+/* Mientras se ve la portada se preparan los materiales en la gráfica. Sin esto, la primera isla empezaba con un parón. */
+let calor=null,previa=null;
+async function calentar(){
+  if(!listo||scene==='game'||nivel3d)return;
+  const n0=nivel,l0=level;let g;
+  try{level=clamp(saved.unlocked,0,5);nivel=construirNivel(level);construir();g=nivel3d.g;previa={i:level,modo:saved.modo,nivel}}finally{nivel=n0;level=l0;visto=null}
+  const fija=new T.Mesh(new T.PlaneGeometry(1,1),cascada('#fff'));fija.visible=false;escena.add(fija); // así su programa no se borra al cambiar de isla
+  objetivos();const todo=[];g.traverse(o=>{if(o.frustumCulled){o.frustumCulled=false;todo.push(o)}});
+  R.setRenderTarget(rt);const esperas=[R.compileAsync(escena,camara),R.compileAsync(post.claro,post.cam),R.compileAsync(post.borra,post.cam)];
+  R.setRenderTarget(null);esperas.push(R.compileAsync(post.final,post.cam));
+  await Promise.all(esperas);
+  if(listo&&scene!=='game'&&nivel3d.g===g)pintar(); // sube texturas y prepara las sombras
+  todo.forEach(o=>{o.frustumCulled=true});
+}
+
+// La isla ya preparada se usa tal cual si es la que se va a jugar (una sola vez: después cambia al jugar).
+function tomarPrevia(i){const v=previa;previa=null;if(!v||!listo||v.i!==i||v.modo!==saved.modo)return null;visto=v.nivel;ultimo=performance.now();ms=0;tiempos=[];return v.nivel}
+
 /* ---------- Arranque ---------- */
 async function arrancar(){
   let pref='alta';try{pref=localStorage.getItem('vega-graficos')||'alta';const s=localStorage.getItem('vega-calidad');if(s==='-1')return;if(s!==null&&s>=0&&s<3)calidad=Number(s)+1}catch{} // cada vez que se abre, prueba un punto más
@@ -611,7 +630,8 @@ async function arrancar(){
     const w=$('worldCanvas');w.before(cvs);w.style.display='none';listo=true;window.GRAFICOS='3d';
     globalThis.render=render3;globalThis.resize=medir;globalThis.proyectar=proyectar3;if(scene==='game')medir();
     if(document.fonts)document.fonts.load('42px "Lilita One"').catch(()=>{});
+    setTimeout(()=>{calor=calentar().catch(e=>console.warn('Preparación 3D:',e)).then(()=>{calor=null})},250);
   }catch(e){console.warn('Este dispositivo usará los gráficos sencillos:',e);cvs.remove();$('worldCanvas').style.display=''}
 }
-window.mundo3={get info(){return R&&R.info},get calidad(){return calidad},set calidad(v){calidad=v;medir()}};
+window.mundo3={tomarPrevia,get calor(){return calor},get info(){return R&&R.info},get calidad(){return calidad},set calidad(v){calidad=v;medir()}};
 window.mundoListo=arrancar();
