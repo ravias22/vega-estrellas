@@ -394,9 +394,9 @@ function objetivos(){
   const a=[w>>2,h>>2].map(v=>max(2,v)),b=[w>>3,h>>3].map(v=>max(2,v));rtA=new T.WebGLRenderTarget(...a,o);rtB=new T.WebGLRenderTarget(...a,o);rtC=new T.WebGLRenderTarget(...b,o);rtD=new T.WebGLRenderTarget(...b,o);
 }
 function medir(){
-  const b=$('game').getBoundingClientRect();if(!b.width||!b.height)return;
+  const b={width:$('game').clientWidth,height:$('game').clientHeight};if(!b.width||!b.height)return;
   // Mismas cuentas que en el dibujo plano: la cámara del juego depende de W y H.
-  scale=min(b.height/ALTO,b.width/600);W=b.width/scale;H=b.height/scale;bajar=(H-ALTO)*.5;
+  scale=min(b.height/ALTO,b.width/600);W=b.width/scale;H=b.height/scale;elevar=pantalla.bajo?48:0;bajar=(H-ALTO)*.5-elevar;
   if(player)cam=clamp(player.x-W*.4,0,max(0,nivel.meta+150-W));
   const q=min(window.devicePixelRatio||1,[1,1.25,1.5,2][calidad]),px=min(q,Math.sqrt([.9e6,1.4e6,2.3e6,3.6e6][calidad]/(b.width*b.height)));
   R.setPixelRatio(1);R.setSize(Math.round(b.width*px),Math.round(b.height*px),false);ancho=cvs.width;alto=cvs.height;
@@ -551,7 +551,7 @@ function moverJefe(N,t,dt){
 const colores=new Map(),colorDe=c=>{let k=colores.get(c);if(!k)colores.set(c,k=col(c.slice(0,7)));return k};
 function romper(x,y,c,n,w){for(let i=0;i<n&&trozos.length<60;i++)trozos.push({x:X(x+(random()-.5)*w),y:Y(y)+random()*.3,z:random()*.6-.2,vx:(random()-.5)*7,vy:2+random()*5,vz:random()*3-.5,r:random()*6,g:(random()-.5)*16,e:.6+random()*1.1,v:.9+random()*.5,c:col(c).multiplyScalar(.8+random()*.4)})}
 function camara3(dt){
-  const z=vista.zoom,D0=H*PX/2/Math.tan(15*PI/180),d=D0*z,tb=vista.temblor,t=U.t.value,cy=Y(ALTO/2)+camY*PX+(z-1)*1.6+vista.sube*PX,cx=(cam+W/2)*PX+vista.dx*PX;
+  const z=vista.zoom,D0=H*PX/2/Math.tan(15*PI/180),d=D0*z,tb=vista.temblor,t=U.t.value,cy=Y(ALTO/2)+(camY-elevar)*PX+(z-1)*1.6+vista.sube*PX,cx=(cam+W/2)*PX+vista.dx*PX;
   const qx=(sin(t*61)+sin(t*47))*tb*.09,qy=(sin(t*53)+cos(t*71))*tb*.09,lado=player?clamp(player.vx/270,-1.2,1.2)*.55:0;camX=mezcla(camX,lado,min(1,dt*2.5));
   camara.position.set(cx+qx-camX,cy+d*.165+qy,d*.985);camara.lookAt(cx+qx+camX*.25,cy+qy,0);
   escena.fog.near=d+7;escena.fog.far=d+(level===3?44:66);
@@ -578,9 +578,19 @@ let ms=0,tiempos=[],ultimo=0;
 function vigilar(){
   const a=performance.now(),d=a-ultimo;ultimo=a;if(d>1500||gameState!=='playing')return;ms+=d;tiempos.push(d);if(tiempos.length<75&&(ms<2600||tiempos.length<9))return;
   const m=tiempos.sort((x,y)=>x-y)[tiempos.length>>1];ms=0;tiempos=[]; // la mediana: un parón suelto no cuenta
-  if(window.PRUEBA)return;const guardar=v=>{try{localStorage.setItem('vega-calidad',v)}catch{}};
-  if(m>48&&calidad===0){guardar(-1);return apagar('el dispositivo va justo')}
-  if(m>25&&calidad>0){calidad=max(0,calidad-(m>60?2:1));if(calidad<=1){sol.shadow.mapSize.set(1024,1024);if(sol.shadow.map){sol.shadow.map.dispose();sol.shadow.map=null}}if(calidad===0){sol.castShadow=false;R.shadowMap.enabled=false}medir();guardar(calidad)}
+  if(window.PRUEBA===1)return;
+  // Con el ahorro de batería, el iPhone fija 30 imágenes por segundo: quitar efectos no sirve de nada y se vería peor.
+  if(ahorro&&m<30)recordar('vega-ahorro',ahorro=false);
+  if(m<=(ahorro?40:25))return;
+  if(calidad>0){if(inicio===null)inicio=calidad;ponerCalidad(max(0,calidad-(m>60?2:1)));recordar('vega-calidad',calidad)}
+  else if(!ahorro&&m<36){recordar('vega-ahorro',ahorro=true);ponerCalidad(inicio??3);recordar('vega-calidad',calidad)}
+  else if(m>48){recordar('vega-calidad',-1);apagar('el dispositivo va justo')}
+}
+let ahorro=false,inicio=null;try{ahorro=localStorage.getItem('vega-ahorro')==='true'}catch{}
+function recordar(k,v){try{localStorage.setItem(k,v)}catch{}}
+function ponerCalidad(c){
+  calidad=c;const n=c<=1?1024:2048;if(sol.shadow.mapSize.x!==n){sol.shadow.mapSize.set(n,n);if(sol.shadow.map){sol.shadow.map.dispose();sol.shadow.map=null}}
+  sol.castShadow=R.shadowMap.enabled=c>0;medir();
 }
 function render3(dt=1/60){
   if(scene!=='game'||!player||!listo)return;

@@ -1,4 +1,4 @@
-VEGA Y EL REINO DE LAS ESTRELLAS · versión 4
+VEGA Y EL REINO DE LAS ESTRELLAS · versión 4.2
 Juego web sin servidor ni instalación.
 Se publica con GitHub Pages desde la rama main, carpeta / (root).
 
@@ -10,6 +10,7 @@ ARCHIVOS
   temas3d.js     Colores, luz y decoración de cada isla
   mundo3d.js     Mundo en 3D: terreno, luces, personajes y efectos
   dibujo.js      Gráficos sencillos, para dispositivos sin 3D
+  pantalla.js    Tamaño, giro del móvil y márgenes de la muesca
   jefe.js        Rey Gruñón, el jefe final
   sonido.js      Efectos, música y voz
   game.js        Menús, guardado, reglas y movimiento

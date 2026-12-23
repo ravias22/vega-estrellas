@@ -7,17 +7,18 @@
 const $=id=>document.getElementById(id);
 const canvas=$('worldCanvas'),lienzo=canvas.getContext('2d',{alpha:false});
 let ctx=lienzo;                    // cambia un momento cuando preparamos imágenes en memoria
+let elevar=0; // en el móvil en horizontal el mundo sube un poco, para que los mandos no tapen a Nilo
 let W=960,H=540,dpr=1,scale=1,bajar=0; // bajar: cuánto desciende el mundo en pantallas verticales
 const ALTO=540;
 const img=src=>{const a=new Image();a.src='assets/'+src+'.webp';return a};
 const art={prado:img('prado'),luna:img('luna'),nilo:img('nilo')};
 function resize(){
-  const b=canvas.getBoundingClientRect();if(!b.width||!b.height)return;
+  const b={width:canvas.clientWidth,height:canvas.clientHeight};if(!b.width||!b.height)return;
   dpr=Math.min(window.devicePixelRatio||1,2);
   canvas.width=Math.round(b.width*dpr);canvas.height=Math.round(b.height*dpr);
   // En vertical alejamos la cámara: así siempre se ven al menos 600 unidades de camino.
   scale=Math.min(b.height/ALTO,b.width/600);
-  W=b.width/scale;H=b.height/scale;bajar=(H-ALTO)*.5;
+  W=b.width/scale;H=b.height/scale;elevar=pantalla.bajo?48:0;bajar=(H-ALTO)*.5-elevar;
   plataformas.clear();
   if(player)cam=clamp(player.x-W*.4,0,Math.max(0,nivel.meta+150-W));
 }

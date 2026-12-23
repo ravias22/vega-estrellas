@@ -10,7 +10,7 @@ function abrirAudio(){
     maestro=audio.createGain();maestro.gain.value=.9;maestro.connect(c);canalE=audio.createGain();canalE.gain.value=2.3;canalE.connect(maestro);canalM=audio.createGain();canalM.gain.value=.5;canalM.connect(maestro);
     blanco=audio.createBuffer(1,audio.sampleRate,audio.sampleRate);const d=blanco.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   }
-  if(audio.state==='suspended')audio.resume().catch(()=>{});return audio;
+  if(audio.state!=='running')audio.resume().catch(()=>{});return audio;
 }
 // Una nota: f frecuencia, d duración, v volumen, a: frecuencia a la que se desliza.
 function nota(canal,t,f,d,{tipo='triangle',v=.12,a=0,ataque=.008,corte=0,sosten=.0}={}){
@@ -91,7 +91,7 @@ const musica={
   }
 };
 // Los navegadores solo dejan sonar tras el primer toque.
-for(const ev of['pointerup','keydown'])window.addEventListener(ev,()=>{try{const nuevo=!audio;abrirAudio();if(nuevo||!musica.id)musica.revisar()}catch{}},{passive:true});
+for(const ev of['pointerup','touchend','keydown'])window.addEventListener(ev,()=>{try{const nuevo=!audio;abrirAudio();if(nuevo||!musica.id)musica.revisar()}catch{}},{passive:true});
 
 /* ---------- Voz ---------- */
 function stopSpeech(){try{window.speechSynthesis?.cancel()}catch{}}

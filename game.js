@@ -22,7 +22,7 @@ const MODOS={
   reto:{nombre:'Experto',corazones:2,ritmo:1.45,texto:'Solo 2 corazones y todo se mueve más deprisa.'}
 };
 const seis=f=>Array.from({length:6},f);
-function emptySave(){return{unlocked:0,best:seis(()=>0),completed:seis(()=>false),attempts:seis(()=>({correct:0,total:0,primera:0,preguntas:0})),sound:true,musica:true,plays:0,
+function emptySave(){return{unlocked:0,best:seis(()=>0),completed:seis(()=>false),attempts:seis(()=>({correct:0,total:0,primera:0,preguntas:0})),sound:true,musica:true,horizontal:true,plays:0,
   modo:'normal',destreza:seis(()=>1),repaso:[],tiempos:seis(()=>0),medallas:seis(()=>[false,false,false]),segundos:0,dias:{}}}
 let saved=emptySave();
 try{
@@ -55,7 +55,7 @@ const verMedallas=i=>'<span class="medals">'+MEDALLAS.map(([e,t],k)=>'<i class="
 /* ---------- Pantallas ---------- */
 let scene='home';
 function refreshHome(){$('homeStars').textContent=totalStars();$('homeWorlds').textContent=completed()+'/6';$('soundHome').textContent=saved.sound?'🔊':'🔇';$('soundHome').setAttribute('aria-pressed',String(saved.sound))}
-function show(id){scene=id;for(const s of document.querySelectorAll('.screen'))s.classList.toggle('hidden',s.id!==id);closeModal();clearInput();if(id==='home')refreshHome();if(id==='map')renderMap();if(id==='collection')renderCollection();if(id==='parents')renderParents();if(id==='game')resize();musica.poner(id==='game'?level:'menu')}
+function show(id){scene=id;for(const s of document.querySelectorAll('.screen'))s.classList.toggle('hidden',s.id!==id);closeModal();clearInput();if(id==='home')refreshHome();if(id==='map')renderMap();if(id==='collection')renderCollection();if(id==='parents')renderParents();pantalla.escena(id);if(id==='game')resize();musica.poner(id==='game'?level:'menu')}
 function renderMap(){
   $('mapCount').textContent='✦ '+totalStars();
   $('worldGrid').innerHTML=worlds.map((w,i)=>{
@@ -76,11 +76,12 @@ function renderParents(){
    '<div class="parent-card"><h3>Resumen de la aventura</h3><div class="parent-stats"><div><b>'+completed()+'/6</b>Islas completadas</div><div><b>'+totalStars()+'</b>Estrellas</div><div><b>'+(preg?Math.round(suma('primera')/preg*100)+'%':'—')+'</b>Aciertos a la primera</div></div></div>'+
    '<div class="parent-card"><h3>Tiempo de juego</h3><div class="parent-stats dos"><div><b>'+duracion(saved.dias[diaLocal()]||0)+'</b>Hoy</div><div><b>'+duracion(saved.segundos)+'</b>En total</div></div><div class="week" role="img" aria-label="Minutos jugados en los últimos siete días: '+semana.map(d=>d.l+' '+Math.round(d.s/60)).join(', ')+'">'+semana.map(d=>'<div><small>'+(d.s?Math.max(1,Math.round(d.s/60)):'')+'</small><i style="height:'+Math.round(d.s/tope*54)+'px"></i><span>'+d.l+'</span></div>').join('')+'</div><p>Minutos de los últimos 7 días. Cuenta el juego y los retos, no los menús ni las pausas.</p></div>'+
    '<div class="parent-card"><h3>Dificultad del recorrido</h3><div class="modes">'+Object.entries(MODOS).map(([k,m])=>'<button class="mode '+(saved.modo===k?'on':'')+'" data-modo="'+k+'" aria-pressed="'+(saved.modo===k)+'"><b>'+m.nombre+'</b><span>'+m.texto+'</span></button>').join('')+'</div></div>'+
-   '<div class="parent-card"><h3>Sonido y gráficos</h3><div class="opciones"><button class="secondary" id="pMusica">Música: '+(saved.musica?'activada':'desactivada')+'</button><button class="secondary" id="pGraficos">Gráficos: '+(graficos()==='alta'?'3D':'sencillos')+'</button></div><p>'+(window.GRAFICOS==='3d'?'El 3D se ajusta solo a la potencia del dispositivo. Si va a tirones o gasta mucha batería, elige los sencillos.':graficos()==='alta'?'Este dispositivo no puede con el 3D, así que usa los gráficos sencillos. Pulsa dos veces el botón para volver a intentarlo.':'Con los gráficos en 3D el juego se ve mucho mejor, pero gasta más batería.')+'</p></div>'+
+   '<div class="parent-card"><h3>Sonido y gráficos</h3><div class="opciones"><button class="secondary" id="pMusica">Música: '+(saved.musica?'activada':'desactivada')+'</button><button class="secondary" id="pGraficos">Gráficos: '+(graficos()==='alta'?'3D':'sencillos')+'</button><button class="secondary" id="pGiro">En el móvil: '+(saved.horizontal?'siempre horizontal':'según se gire')+'</button></div><p>'+(window.GRAFICOS==='3d'?'El 3D se ajusta solo a la potencia del dispositivo. Si va a tirones o gasta mucha batería, elige los sencillos.':graficos()==='alta'?'Este dispositivo no puede con el 3D, así que usa los gráficos sencillos. Pulsa dos veces el botón para volver a intentarlo.':'Con los gráficos en 3D el juego se ve mucho mejor, pero gasta más batería.')+'</p></div>'+
    '<div class="parent-card"><h3>Aprendizaje por habilidades</h3>'+worlds.map((w,i)=>{const a=saved.attempts[i];return '<div class="skill-row"><span>'+w.topic+'<small>Nivel '+nivelTxt[nivelDe(i)-1].toLowerCase()+'</small></span><b>'+(a.preguntas?a.primera+' de '+a.preguntas+' a la primera':'Aún sin practicar')+'</b></div>'}).join('')+'<p>Las preguntas suben de nivel cuando acierta a la primera y bajan si falla. '+(saved.repaso.length?'Ahora tiene <b>'+saved.repaso.length+'</b> para repasar, que volverán a salir.':'No tiene nada pendiente de repasar.')+'</p></div>'+
-   '<div class="parent-card"><h3>Cómo acompañar a Vega</h3><p>Anímala a leer la pregunta antes de escucharla. Acertar a la primera da 5 estrellas; a la segunda, 3; después, 1. El reloj se para durante los retos, para que pueda pensar sin prisa.</p><p><b>Trucos:</b> con dos toques de salto, Nilo gira en el aire: llega más alto, vence a los bichos y rompe cajas. Las cajas dan escudo, imán, corazones o Súper Nilo. Diez estrellas seguidas hacen un combo.</p><p><b>En móvil:</b> en horizontal se ve más camino. <b>En ordenador:</b> flechas o A/D, espacio para saltar y teclas 1 a 4 para responder.</p><p>Todo se guarda solo en este navegador. No hay cuentas, publicidad ni compras.</p><button class="secondary" id="resetProgress">Reiniciar progreso</button></div>';
+   '<div class="parent-card"><h3>Cómo acompañar a Vega</h3><p>Anímala a leer la pregunta antes de escucharla. Acertar a la primera da 5 estrellas; a la segunda, 3; después, 1. El reloj se para durante los retos, para que pueda pensar sin prisa.</p><p><b>Trucos:</b> con dos toques de salto, Nilo gira en el aire: llega más alto, vence a los bichos y rompe cajas. Las cajas dan escudo, imán, corazones o Súper Nilo. Diez estrellas seguidas hacen un combo.</p><p><b>En móvil:</b> las islas se juegan en horizontal, aunque el teléfono tenga el giro bloqueado. Se camina tocando la mitad izquierda de la pantalla y se salta tocando la derecha. Para verlo sin barras en iPhone: Compartir y «Añadir a pantalla de inicio». <b>En ordenador:</b> flechas o A/D, espacio para saltar y teclas 1 a 4 para responder.</p><p>Todo se guarda solo en este navegador. No hay cuentas, publicidad ni compras.</p><button class="secondary" id="resetProgress">Reiniciar progreso</button></div>';
   $('parentPanel').querySelectorAll('[data-modo]').forEach(b=>b.onclick=()=>{const y=$('parents').scrollTop;saved.modo=b.dataset.modo;persist();renderParents();$('parents').scrollTop=y});
   $('pMusica').onclick=()=>{const y=$('parents').scrollTop;saved.musica=!saved.musica;persist();musica.clave='menu';musica.revisar();renderParents();$('parents').scrollTop=y};
+  $('pGiro').onclick=()=>{const y=$('parents').scrollTop;saved.horizontal=!saved.horizontal;persist();renderParents();$('parents').scrollTop=y};
   $('pGraficos').onclick=()=>{try{localStorage.setItem('vega-graficos',graficos()==='alta'?'sencilla':'alta');localStorage.removeItem('vega-calidad')}catch{}persist();location.reload()};
   $('resetProgress').onclick=()=>openModal('<h2 id="modalTitle">¿Empezar de nuevo?</h2><p>Se borrarán las estrellas, las medallas, los tiempos y las islas desbloqueadas de este dispositivo.</p><div class="modal-actions"><button class="primary" id="confirmReset">Reiniciar</button><button class="secondary" id="cancelReset">Cancelar</button></div>',()=>{$('confirmReset').onclick=()=>{saved=emptySave();persist();closeModal();renderParents()};$('cancelReset').onclick=closeModal});
 }
@@ -115,18 +116,46 @@ const nivelDe=i=>clamp(Math.floor(saved.destreza[i]),1,3);
 /* ---------- Controles ---------- */
 const input={left:false,right:false,jump:false,press:false}; // press: acaba de pulsar salto
 function clearInput(){input.left=input.right=input.jump=input.press=false;document.querySelectorAll('.control').forEach(b=>b.classList.remove('pressed'))}
-// Los dos botones de dirección funcionan como uno: se puede deslizar el dedo de uno a otro.
+/* Con los dedos vale media pantalla: a la izquierda se camina (hacia el lado del botón más cercano, y se
+   puede deslizar) y a la derecha se salta. Así no hace falta mirar ni acertar justo en el dibujo. */
+const dedos=new Map(),GIRA=' Gira el móvil para jugar en horizontal.';
+function leerDedos(){
+  let dir=0,salta=false;for(const d of dedos.values())if(d.salto)salta=true;else dir=d.dir;
+  if(gameState!=='playing')return;
+  input.right=dir>0;input.left=dir<0;input.jump=salta;
+  $('right').classList.toggle('pressed',dir>0);$('left').classList.toggle('pressed',dir<0);$('jump').classList.toggle('pressed',salta);
+}
 {
-  const zona=$('moveControls');let dedo=null;
-  const mover=e=>{const r=zona.getBoundingClientRect(),der=e.clientX>r.left+r.width/2;input.right=der;input.left=!der;$('right').classList.toggle('pressed',der);$('left').classList.toggle('pressed',!der)};
-  const soltar=e=>{if(e.pointerId!==dedo)return;dedo=null;input.left=input.right=false;$('left').classList.remove('pressed');$('right').classList.remove('pressed')};
-  zona.addEventListener('pointerdown',e=>{e.preventDefault();if(gameState!=='playing')return;dedo=e.pointerId;try{zona.setPointerCapture(dedo)}catch{}mover(e)});
-  zona.addEventListener('pointermove',e=>{if(e.pointerId===dedo&&gameState==='playing')mover(e)});
-  for(const ev of ['pointerup','pointercancel','lostpointercapture'])zona.addEventListener(ev,soltar);
-  const salto=$('jump'),fin=()=>{input.jump=false;salto.classList.remove('pressed')};
-  salto.addEventListener('pointerdown',e=>{e.preventDefault();if(gameState!=='playing')return;try{salto.setPointerCapture(e.pointerId)}catch{}input.jump=input.press=true;salto.classList.add('pressed')});
-  for(const ev of ['pointerup','pointercancel','lostpointercapture'])salto.addEventListener(ev,fin);
-  $('game').addEventListener('contextmenu',e=>e.preventDefault());
+  const juego=$('game'),centro=()=>{const r=pantalla.caja($('moveControls'));return r.left+r.width/2};
+  const alDia=e=>{ // solo cuentan los dedos que siguen en el cristal: ningún botón se queda pegado
+    const hay=new Set();for(const t of Array.from(e.touches))hay.add(t.identifier);for(const id of[...dedos.keys()])if(!hay.has(id))dedos.delete(id);leerDedos()};
+  juego.addEventListener('touchstart',e=>{
+    if(e.target.closest('#pause'))return;
+    e.preventDefault(); // sin lupa, selección, zoom ni gesto de volver atrás
+    for(const t of Array.from(e.changedTouches)){
+      const[x,y]=pantalla.local(t.clientX,t.clientY);if(y<pantalla.h*.28)continue;
+      const salto=x>pantalla.w/2;dedos.set(t.identifier,{salto,dir:salto?0:x>=centro()?1:-1});if(salto&&gameState==='playing')input.press=true;
+    }
+    alDia(e);
+  },{passive:false});
+  juego.addEventListener('touchmove',e=>{
+    if(e.cancelable)e.preventDefault();const c=centro();
+    for(const t of Array.from(e.changedTouches)){const d=dedos.get(t.identifier);if(!d||d.salto)continue;const x=pantalla.local(t.clientX,t.clientY)[0];if(Math.abs(x-c)>5)d.dir=x>c?1:-1}
+    alDia(e);
+  },{passive:false});
+  for(const ev of['touchend','touchcancel'])juego.addEventListener(ev,alDia);
+  // Con otro dedo apoyado, el iPhone no convierte el toque en «click».
+  $('pause').addEventListener('touchend',e=>{e.preventDefault();pauseGame()});
+  // Ratón y lápiz
+  const raton=e=>!(e.pointerType==='touch'&&'ontouchstart'in window);let boton=null;
+  const soltar=()=>{if(!boton)return;input[boton]=false;$(boton).classList.remove('pressed');boton=null};
+  juego.addEventListener('pointerdown',e=>{
+    if(!raton(e)||gameState!=='playing')return;const zona=e.target.closest('#moveControls,#jump');if(!zona)return;e.preventDefault();soltar();
+    boton=zona.id==='jump'?'jump':pantalla.local(e.clientX,e.clientY)[0]>centro()?'right':'left';input[boton]=true;if(boton==='jump')input.press=true;$(boton).classList.add('pressed');
+  });
+  for(const ev of['pointerup','pointercancel'])window.addEventListener(ev,e=>{if(raton(e))soltar()});
+  juego.addEventListener('contextmenu',e=>e.preventDefault());
+  for(const ev of['gesturestart','dblclick'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
 }
 const TECLAS={arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowup:'jump',w:'jump',' ':'jump'};
 window.addEventListener('keydown',e=>{
@@ -138,9 +167,11 @@ window.addEventListener('keydown',e=>{
   }else if(gameState==='question'&&'1234'.includes(key)){const b=$('modalCard').querySelectorAll('[data-answer]')[Number(key)-1];if(b)b.click()}
 });
 window.addEventListener('keyup',e=>{const accion=TECLAS[e.key.toLowerCase()];if(accion)input[accion]=false});
-window.addEventListener('blur',clearInput);
-window.addEventListener('resize',resize);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(scene==='game')pauseGame();persist()}});
+window.addEventListener('blur',()=>{dedos.clear();clearInput()});
+for(const ev of['resize','orientationchange','pageshow'])window.addEventListener(ev,()=>pantalla.revisar());
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>pantalla.revisar());
+if(window.ResizeObserver)new ResizeObserver(()=>pantalla.revisar()).observe($('medida'));
+document.addEventListener('visibilitychange',()=>{if(document.hidden){dedos.clear();if(scene==='game')pauseGame();persist()}else pantalla.revisar()});
 window.addEventListener('pagehide',persist);
 
 /* ---------- Partida ---------- */
@@ -153,9 +184,8 @@ function startLevel(i){
   Object.assign(vista,{zoom:1.5,temblor:0,sube:0,dx:0,destello:0});$('flotantes').innerHTML='';pintarVidaJefe();poderVisto='';$('poderes').innerHTML='';
   $('levelName').textContent=worlds[level].name;$('levelNum').textContent='Isla '+(level+1);
   const ti=$('titulo');ti.classList.remove('hidden');ti.style.animation='none';void ti.offsetWidth;ti.style.animation='';clearTimeout(ti.t);ti.t=setTimeout(()=>ti.classList.add('hidden'),2500);
-  $('tutorial').classList.remove('hidden');
-  const vertical=innerHeight>innerWidth;
-  $('tutorialText').textContent=[saved.modo==='facil'?'Recoge estrellas y llega a los portales.':'Busca la llave para abrir cada portal. ¡Pulsa salto dos veces para girar!','¡Los champiñones te lanzan muy alto!','Espera a que la plataforma se acerque y salta.','¡Los cristales se rompen! No te pares.','En la Luna saltas mucho más alto.','La gran prueba. ¡Cuidado con el Rey Gruñón!'][level]+(vertical?' Gira el móvil para ver más camino.':'');
+  pantalla.escena('game');$('tutorial').classList.remove('hidden');
+  $('tutorialText').textContent=[saved.modo==='facil'?'Recoge estrellas y llega a los portales.':'Busca la llave para abrir cada portal. ¡Pulsa salto dos veces para girar!','¡Los champiñones te lanzan muy alto!','Espera a que la plataforma se acerque y salta.','¡Los cristales se rompen! No te pares.','En la Luna saltas mucho más alto.','La gran prueba. ¡Cuidado con el Rey Gruñón!'][level]+(pantalla.tumbada?GIRA:'');
   updateHUD();show('game');gameState='playing';sound('click');
   if(i===0)speak('¡Hola Vega! Busca la llave y abre el portal. Pulsa salto dos veces para dar un giro.');
 }
@@ -264,14 +294,14 @@ function retoDePiezas(q){
         if(!ini||e.pointerId!==ini.id)return;const movia=arrastra;ini=null;arrastra=false;p.classList.remove('arrastrando');p.style.transform='';tocada=performance.now();
         if(!vale)return;if(!movia)return mover(p);
         p.style.pointerEvents='none';const el=document.elementFromPoint(e.clientX,e.clientY);p.style.pointerEvents='';
-        let sitio=banco;const caja=destino.getBoundingClientRect();
+        let sitio=banco;const caja=pantalla.caja(destino),[ex,ey]=pantalla.local(e.clientX,e.clientY);
         // Se acepta soltar cerca: para manos pequeñas vale el hueco más próximo.
-        if(e.clientY>caja.top-30&&e.clientY<caja.bottom+22&&!(el&&banco.contains(el)))
-          sitio=suma?destino:huecos.reduce((m,h)=>{const r=h.getBoundingClientRect(),d=Math.hypot(r.left+r.width/2-e.clientX,r.top+r.height/2-e.clientY);return d<m.d?{h,d}:m},{d:Infinity}).h;
+        if(ey>caja.top-30&&ey<caja.bottom+22&&!(el&&banco.contains(el)))
+          sitio=suma?destino:huecos.reduce((m,h)=>{const r=pantalla.caja(h),d=Math.hypot(r.left+r.width/2-ex,r.top+r.height/2-ey);return d<m.d?{h,d}:m},{d:Infinity}).h;
         if(sitio!==p.parentNode)mover(p,sitio);
       };
-      p.addEventListener('pointerdown',e=>{if(bloqueada(p)||e.button>0)return;ini={x:e.clientX,y:e.clientY,id:e.pointerId};try{p.setPointerCapture(e.pointerId)}catch{}});
-      p.addEventListener('pointermove',e=>{if(!ini||e.pointerId!==ini.id)return;const dx=e.clientX-ini.x,dy=e.clientY-ini.y;if(!arrastra&&Math.hypot(dx,dy)>9){arrastra=true;p.classList.add('arrastrando')}if(arrastra)p.style.transform='translate('+dx+'px,'+dy+'px) scale(1.08)'});
+      p.addEventListener('pointerdown',e=>{if(bloqueada(p)||e.button>0)return;const[x,y]=pantalla.local(e.clientX,e.clientY);ini={x,y,id:e.pointerId};try{p.setPointerCapture(e.pointerId)}catch{}});
+      p.addEventListener('pointermove',e=>{if(!ini||e.pointerId!==ini.id)return;const[x,y]=pantalla.local(e.clientX,e.clientY),dx=x-ini.x,dy=y-ini.y;if(!arrastra&&Math.hypot(dx,dy)>9){arrastra=true;p.classList.add('arrastrando')}if(arrastra)p.style.transform='translate('+dx+'px,'+dy+'px) scale(1.08)'});
       p.addEventListener('pointerup',e=>fin(e,true));p.addEventListener('pointercancel',e=>fin(e,false));
       // Sin esto, el móvil repite el toque sobre la pieza que ocupa el sitio de la anterior.
       p.addEventListener('touchend',e=>e.preventDefault());
@@ -495,6 +525,7 @@ function tick(t){
   const zm=gameState==='complete'?.86:nivel.jefe&&jefeActivo(nivel.jefe)?1.1:player.superT>0||player.turbo?1.05:1;
   vista.zoom+=(zm-vista.zoom)*Math.min(1,dt*2.6);vista.temblor*=Math.exp(-dt*7);vista.destello=Math.max(0,vista.destello-dt*1.6);
   if(gameState==='playing'){
+    if(dedos.size)leerDedos(); // un dedo que seguía apoyado al cerrar un reto
     // Al golpear algo, el juego se detiene un instante: da sensación de fuerza.
     if(congelar>0)congelar-=dt;else{const n=Math.max(1,Math.ceil(dt/.0125));for(let i=0;i<n&&congelar<=0;i++)physics(dt/n)}
     pintarPoderes();
@@ -504,5 +535,5 @@ function tick(t){
   for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=160*dt;p.life-=dt}particles=particles.filter(p=>p.life>0);
   render(dt);
 }
-refreshHome();
+pantalla.ajustar();refreshHome();
 requestAnimationFrame(tick);
