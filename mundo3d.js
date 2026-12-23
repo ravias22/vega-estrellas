@@ -42,10 +42,18 @@ const texRoca=lienzoTex(256,256,(x,w)=>{x.fillStyle='#e4e4e4';x.fillRect(0,0,w,w
   for(let i=0;i<420;i++){const a=random()*w,b=random()*w,r=3+random()*13,g=165+random()*90|0,n=5+random()*3|0,o=random()*7;en9((dx,dy)=>{x.fillStyle=`rgba(${g},${g},${g},.34)`;x.beginPath();for(let k=0;k<n;k++){const q=o+k*2*PI/n;x.lineTo(a+dx+cos(q)*r,b+dy+sin(q)*r*.7)}x.fill()})}
   for(let i=0;i<34;i++){let a=random()*w,b=random()*w,q=random()*7;const l=[[a,b]];for(let k=0;k<6;k++){q+=random()*1.4-.7;a+=cos(q)*9;b+=sin(q)*9;l.push([a,b])}en9((dx,dy)=>{for(const[c,o]of[['#0000003a',0],['#ffffff40',1.6]]){x.strokeStyle=c;x.lineWidth=1.5;x.beginPath();for(const[u,v]of l)x.lineTo(u+dx,v+dy+o);x.stroke()}})}},{rep:true});
 const texHojas=lienzoTex(256,256,(x,w)=>{
-  for(let i=0;i<30;i++){const r=(.34*Math.sqrt(random()))*w,a=random()*7,g=196+i*2|0;x.save();x.translate(w/2+cos(a)*r,w/2+sin(a)*r);x.rotate(random()*7);x.fillStyle=`rgb(${g},${g},${g})`;x.beginPath();x.moveTo(-27,0);x.quadraticCurveTo(-4,-25,29,0);x.quadraticCurveTo(-4,25,-27,0);x.fill();x.restore()}});
-const texNube=lienzoTex(256,128,(x,w,h)=>{for(let i=0;i<30;i++){const u=random(),a=w*(.2+.6*u),b=h*(.62-.26*sin(u*PI)*random()),r=h*(.14+.26*random()*sin(u*PI)+.05),q=x.createRadialGradient(a,b,0,a,b,r);q.addColorStop(0,'rgba(255,255,255,.55)');q.addColorStop(.5,'rgba(255,255,255,.26)');q.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=q;x.fillRect(a-r,b-r,2*r,2*r)}});
-const texHalo=lienzoTex(128,128,(x,w)=>{const q=x.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);q.addColorStop(0,'rgba(255,255,255,1)');q.addColorStop(.25,'rgba(255,255,255,.45)');q.addColorStop(.6,'rgba(255,255,255,.1)');q.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=q;x.fillRect(0,0,w,w)});
-const texRayo=lienzoTex(128,256,(x,w,h)=>{const q=x.createLinearGradient(0,0,w,0);q.addColorStop(0,'#fff0');q.addColorStop(.3,'#fff9');q.addColorStop(.55,'#fff5');q.addColorStop(.7,'#fff8');q.addColorStop(1,'#fff0');x.fillStyle=q;x.fillRect(0,0,w,h);x.globalCompositeOperation='destination-in';const v=x.createLinearGradient(0,0,0,h);v.addColorStop(0,'#fff0');v.addColorStop(.2,'#fff');v.addColorStop(1,'#fff0');x.fillStyle=v;x.fillRect(0,0,w,h)});
+  for(let i=0;i<30;i++){const r=(.34*Math.sqrt(random()))*w,a=random()*7,g=min(244,196+i*2|0);x.save();x.translate(w/2+cos(a)*r,w/2+sin(a)*r);x.rotate(random()*7);x.fillStyle=`rgb(${g},${g},${g})`;x.beginPath();x.moveTo(-27,0);x.quadraticCurveTo(-4,-25,29,0);x.quadraticCurveTo(-4,25,-27,0);x.fill();x.restore()}});
+/* Texturas blancas semitransparentes: se calculan con números y no en un lienzo. Safari altera un poco lo que se dibuja
+   en los lienzos (para que no sirvan de huella) y en estas aparecían puntos de colores. */
+function brumaTex(w,h,f){
+  const d=new Uint8Array(w*h*4).fill(255);for(let y=0;y<h;y++)for(let x=0;x<w;x++)d[((h-1-y)*w+x)*4+3]=Math.round(clamp(f(x+.5,y+.5),0,1)*255);
+  const t=new T.DataTexture(d,w,h);t.colorSpace=T.SRGBColorSpace;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t;
+}
+const rampa=(k,l)=>{for(let i=1;i<l.length;i++)if(k<=l[i][0])return l[i-1][1]+(l[i][1]-l[i-1][1])*(k-l[i-1][0])/(l[i][0]-l[i-1][0]);return l[l.length-1][1]};
+const texNube=(()=>{const w=256,h=128,l=[];for(let i=0;i<30;i++){const u=random(),a=w*(.2+.6*u),b=h*(.62-.26*sin(u*PI)*random()),r=h*(.14+.26*random()*sin(u*PI)+.05);l.push([a,b,r])}
+  return brumaTex(w,h,(x,y)=>{let q=1;for(const[a,b,r]of l){const k=Math.hypot(x-a,y-b)/r;if(k<1)q*=1-rampa(k,[[0,.55],[.5,.26],[1,0]])}return 1-q})})();
+const texHalo=brumaTex(128,128,(x,y)=>rampa(Math.hypot(x-64,y-64)/64,[[0,1],[.25,.45],[.6,.1],[1,0]]));
+const texRayo=brumaTex(128,256,(x,y)=>rampa(x/128,[[0,0],[.3,.6],[.55,.333],[.7,.533],[1,0]])*rampa(y/256,[[0,0],[.2,1],[1,0]]));
 // Las hojas en primer plano se reducen y se vuelven a ampliar: quedan desenfocadas, como en una cámara.
 const texFrente=lienzoTex(256,160,(x,w,h)=>{
   const g=document.createElement('canvas');g.width=w*2;g.height=h*2;const q=g.getContext('2d');q.scale(2,2);
@@ -295,7 +303,11 @@ function crearJefe(){
   g.cuerpo.add(L.malla(M.ser));
   const ojo=(abierto)=>{const l=new Lote();for(const s of[-1,1]){const x=.1+s*.45;if(abierto){l.add(G.bola,mat(x,1.5,1.08,.32,.4,.18),'#fff');l.add(G.bola,mat(x+.05,1.46,1.24,.15,.2,.08),'#d8281e','#ff7a2e');l.add(G.bola,mat(x+.06,1.45,1.31,.07,.1,.04),'#1a0a20');l.add(G.bolita,mat(x+.12,1.55,1.34,.045),'#fff');l.add(G.cubo,mat(x-s*.03,1.86,1.2,.66,.17,.2,0,0,s*.42),'#24104a')}
     else{l.add(G.bola,mat(x,1.5,1.08,.32,.36,.18),'#5a2fc0','#7b3cf0');for(let k=0;k<2;k++)l.add(G.cubo,mat(x,1.5,1.28,.34,.06,.05,0,0,k?.75:-.75),'#24104a')}}return l.malla(M.ser)};
-  g.abiertos=ojo(true);g.cerrados=ojo(false);g.cuerpo.add(g.abiertos,g.cerrados);
+  g.abiertos=ojo(true);g.cerrados=ojo(false);
+  // Dormido: párpados bajados y una pestaña curva, para no confundirlo con el mareo
+  const D=new Lote();for(const s of[-1,1]){const x=.1+s*.45;D.add(G.bola,mat(x,1.5,1.08,.32,.36,.18),'#5a2fc0','#7b3cf0');for(let k=-2;k<=2;k++)D.add(G.cubo,mat(x+k*.105,1.4+k*k*.022,1.29,.13,.05,.05,0,0,k*.4),'#24104a')}g.dormidos=D.malla(M.ser);
+  g.cuerpo.add(g.abiertos,g.cerrados,g.dormidos);
+  const F=new Lote();F.add(G.cono,mat(0,.35,0,.55,-.9,.55),'#ff0a34','#ff2a48');F.add(G.cil,mat(0,1.15,0,.22,.85,.22),'#ff2a48','#ff2a48');g.flecha=new T.Group();g.flecha.add(F.malla(new T.MeshBasicMaterial({vertexColors:true,fog:false})));g.add(g.flecha);
   const C=new Lote();C.add(G.cil,mat(0,0,0,.62,.3,.62),'#e39a24','#ffe08a');for(let i=0;i<7;i++){const a=i*2*PI/7;C.add(G.cono,mat(cos(a)*.55,.36,sin(a)*.55,.16,.5,.16),'#ffc22e','#fff0a0');B.add(G.bola,mat(cos(a)*.62,.02,sin(a)*.62,.09),['#ff5fa8','#5fe0ff'][i%2],'#fff')}
   g.corona=new T.Group();g.corona.add(C.malla(M.oro),B.malla(M.luz));g.corona.position.y=2.55;g.cuerpo.add(g.corona);
   g.pies=[-1,1].map(s=>{const l=new Lote();l.add(G.bola,mat(0,.16,.25,.46,.24,.6),'#ffb52e','#ffe08a');const m=l.malla(M.ser);m.position.x=s*.7;g.add(m);return m});
@@ -455,6 +467,9 @@ function construir(){
   for(const k of nivel.cajas||[]){const o=crearCaja(k);g.add(o);N.cajas.push({o,k})}
   for(const e of nivel.enemigos){const o=crearBicho(e,level);g.add(o);N.bichos.push({o,e})}
   N.est=new T.InstancedMesh(G.estrella,M.estrella,nivel.estrellas.length);N.est.castShadow=true;N.est.frustumCulled=false;g.add(N.est);
+  if(nivel.jefe){ // círculo que enseña dónde va a caer
+    const a=N.aviso=new T.Group(),mt=c=>new T.MeshBasicMaterial({color:c,transparent:true,depthWrite:false,fog:false,toneMapped:false}),d=new T.Mesh(new T.CircleGeometry(1.5,40),mt('#ff2d4a')),o=new T.Mesh(new T.RingGeometry(1.36,1.62,48),mt('#fff27a'));
+    for(const q of[d,o]){q.rotation.x=-PI/2;q.renderOrder=4;a.add(q)}a.visible=false;g.add(a)}
   if(nivel.jefe){N.jefe=crearJefe();g.add(N.jefe);for(let i=0;i<6;i++){const L=new Lote();for(let k=0;k<5;k++)L.add(G.cristal,mat((k-2)*.13,-.05,0,.09,.62-abs(k-2)*.16,.09,0,k,-(k-2)*.22),'#c2320f','#ffd76a');const m=L.malla(M.luz);m.visible=false;g.add(m);N.ondas.push(m)}}
   paisaje(N,t);
   // Primer plano desenfocado, rayos de sol y techo de la cueva
@@ -544,9 +559,11 @@ function moverJefe(N,t,dt){
   const j=nivel.jefe,o=N.jefe,q=j.estado;o.visible=q!=='fuera';o.position.set(X(j.x),Y(j.y),-.15);const c=q==='cansado'||q==='herido',v=q==='vencido'||q==='libre';
   let e=1+sin(t*3)*.02;if(q==='prepara')e=.8-.06*sin(j.t*30);if(q==='aire')e=1.1;if(j.aplasta>0)e=1-j.aplasta*1.1;if(c)e=.72+sin(t*5)*.02;if(q==='duerme')e=.86+sin(t*1.6)*.05;
   o.cuerpo.scale.set(1/Math.sqrt(e),e,1/Math.sqrt(e));o.rotation.y=mezcla(o.rotation.y,j.dir*.38,.1);o.cuerpo.rotation.z=c?sin(t*4)*.09:0;
-  const s=v?mezcla(o.scale.x,.4,.05):1;o.scale.setScalar(s);o.abiertos.visible=!c&&q!=='duerme'&&!v||q==='libre';o.cerrados.visible=!o.abiertos.visible;o.mareo.visible=c;o.mareo.rotation.y=t*4;o.mareo.position.y=2.9;o.mareo.children.forEach((m,i)=>m.position.set(cos(i*1.57)*1.1,sin(t*5+i)*.1,sin(i*1.57)*1.1));
+  const s=v?mezcla(o.scale.x,.4,.05):1;o.scale.setScalar(s);o.abiertos.visible=!c&&q!=='duerme'&&!v||q==='libre';o.dormidos.visible=q==='duerme';o.cerrados.visible=!o.abiertos.visible&&!o.dormidos.visible;o.flecha.visible=q==='cansado';o.flecha.position.y=3.55+abs(sin(t*5))*.45;o.flecha.rotation.y=-o.rotation.y;
+  const avisa=q==='prepara'||q==='aire',m0=N.aviso;m0.visible=avisa;if(avisa){const k=q==='aire'?1:min(1,j.t*4),b=.5+.5*sin(t*(q==='aire'?22:11));m0.position.set(X(j.a),Y(j.suelo)+.05,0);m0.scale.setScalar(k*(1+.05*b));m0.children[0].material.opacity=.3+.25*b;m0.children[1].material.opacity=.75+.25*b}
+  o.mareo.visible=c;o.mareo.rotation.y=t*4;o.mareo.position.y=2.9;o.mareo.children.forEach((m,i)=>m.position.set(cos(i*1.57)*1.1,sin(t*5+i)*.1,sin(i*1.57)*1.1));
   o.corona.visible=!v;o.corona.rotation.z=c?.3:0;o.pies.forEach((m,i)=>m.position.y=q==='aire'?-.15:0);if(j.parpadea>0)o.cuerpo.visible=floor(j.parpadea*16)%2===0;else o.cuerpo.visible=true;o.halo.material.opacity=v?0:.3;
-  N.ondas.forEach((m,i)=>{const w=nivel.ondas[i];m.visible=!!w;if(w){m.position.set(X(w.x),Y(w.y),.05);const f=min(1,w.v*3)*(.9+.2*sin(t*22+i));m.scale.set(1,f*1.15,1);m.rotation.y=t*6}});
+  N.ondas.forEach((m,i)=>{const w=nivel.ondas[i];m.visible=!!w;if(w){m.position.set(X(w.x),Y(w.y),.05);const f=min(1,w.v*3)*(.9+.2*sin(t*22+i));m.scale.set(1.5,f*1.75,1.5);m.rotation.y=t*6}});
 }
 const colores=new Map(),colorDe=c=>{let k=colores.get(c);if(!k)colores.set(c,k=col(c.slice(0,7)));return k};
 function romper(x,y,c,n,w){for(let i=0;i<n&&trozos.length<60;i++)trozos.push({x:X(x+(random()-.5)*w),y:Y(y)+random()*.3,z:random()*.6-.2,vx:(random()-.5)*7,vy:2+random()*5,vz:random()*3-.5,r:random()*6,g:(random()-.5)*16,e:.6+random()*1.1,v:.9+random()*.5,c:col(c).multiplyScalar(.8+random()*.4)})}

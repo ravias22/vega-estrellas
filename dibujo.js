@@ -239,8 +239,10 @@ function drawCaja(c){
 }
 function drawJefe(j){
   const c=['cansado','herido'].includes(j.estado),v=['vencido','libre'].includes(j.estado),e=c?.72:j.estado==='prepara'?.85:1,s=v?.45:1;if(j.parpadea>0&&Math.floor(j.parpadea*16)%2)return;
-  ctx.save();ctx.translate(j.x,j.y-6);ctx.scale(j.dir*s,s*e);ctx.fillStyle=grad(0,-130,0,0,[[0,'#a77bf0'],[1,'#4a2890']]);ctx.beginPath();ctx.ellipse(0,-62,76,62,0,0,7);ctx.fill();ctx.fillStyle='#ecdcff';ctx.beginPath();ctx.ellipse(6,-45,52,40,0,0,7);ctx.fill();
-  for(const x of [-18,28]){ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(x,-78,16,20,0,0,7);ctx.fill();ctx.fillStyle='#3a1040';if(c)ctx.fillRect(x-11,-80,22,5);else{ctx.beginPath();ctx.arc(x+4,-76,8,0,7);ctx.fill();ctx.fillRect(x-14,-102,30,7)}}
+  if(['prepara','aire'].includes(j.estado)){ctx.globalAlpha=.55+.35*Math.sin(clock*14);ctx.fillStyle='#ff2d4a';ctx.strokeStyle='#fff27a';ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(j.a,j.suelo+2,78,15,0,0,7);ctx.fill();ctx.stroke();ctx.globalAlpha=1}
+  if(j.estado==='cansado'){const y=j.y-182-Math.abs(Math.sin(clock*5))*22;ctx.fillStyle='#ff3b5c';ctx.beginPath();ctx.moveTo(j.x-20,y);ctx.lineTo(j.x+20,y);ctx.lineTo(j.x,y+30);ctx.fill();ctx.fillRect(j.x-8,y-24,16,25)}
+  const duerme=j.estado==='duerme';ctx.save();ctx.translate(j.x,j.y-6);ctx.scale(j.dir*s,s*e);ctx.fillStyle=grad(0,-130,0,0,[[0,'#a77bf0'],[1,'#4a2890']]);ctx.beginPath();ctx.ellipse(0,-62,76,62,0,0,7);ctx.fill();ctx.fillStyle='#ecdcff';ctx.beginPath();ctx.ellipse(6,-45,52,40,0,0,7);ctx.fill();
+  for(const x of [-18,28]){ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(x,-78,16,20,0,0,7);ctx.fill();ctx.fillStyle='#3a1040';if(duerme)ctx.fillRect(x-12,-76,24,4);else if(c){ctx.fillRect(x-11,-80,22,5);ctx.fillRect(x-2.5,-89,5,22)}else{ctx.beginPath();ctx.arc(x+4,-76,8,0,7);ctx.fill();ctx.fillRect(x-14,-102,30,7)}}
   if(!v){ctx.fillStyle='#ffce54';ctx.beginPath();ctx.moveTo(-34,-118);ctx.lineTo(-38,-150);ctx.lineTo(-16,-132);ctx.lineTo(0,-158);ctx.lineTo(16,-132);ctx.lineTo(38,-150);ctx.lineTo(34,-118);ctx.fill()}ctx.restore();
   if(c)for(let i=0;i<3;i++)pintarEstrella(j.x+Math.cos(clock*4+i*2.1)*48,j.y-135+Math.sin(clock*4+i*2.1)*10,i);
   for(const w of nivel.ondas){ctx.fillStyle='#ffb347';ctx.beginPath();ctx.moveTo(w.x-20,w.y-6);ctx.lineTo(w.x,w.y-42);ctx.lineTo(w.x+20,w.y-6);ctx.fill()}

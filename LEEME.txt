@@ -1,4 +1,4 @@
-VEGA Y EL REINO DE LAS ESTRELLAS · versión 4.2
+VEGA Y EL REINO DE LAS ESTRELLAS · versión 4.3
 Juego web sin servidor ni instalación.
 Se publica con GitHub Pages desde la rama main, carpeta / (root).
 

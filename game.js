@@ -93,7 +93,7 @@ $('heroHome').onerror=()=>{const f=document.createElement('span');f.className='f
 /* ---------- Ventanas y avisos ---------- */
 function openModal(html,bind){$('modalCard').innerHTML=html;$('modal').classList.remove('hidden');musica.bajar(true);clearInput();if(bind)bind();$('modalCard').focus({preventScroll:true});$('modal').scrollTop=0}
 function closeModal(){stopSpeech();musica.bajar(false);$('modal').classList.add('hidden');$('modalCard').innerHTML=''}
-function toast(text,ms=1800){$('toast').textContent=text;$('toast').classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.add('hidden'),ms)}
+function toast(text,ms=1800){if(scene==='game')$('tutorial').classList.add('hidden');$('toast').textContent=text;$('toast').classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.add('hidden'),ms)}
 // Texto que sale de un punto del mundo y se desvanece: "+5", "¡Combo!"…
 function flotar(x,y,txt,clase=''){
   const c=$('flotantes');if(c.children.length>9)c.firstChild.remove();const [l,t]=proyectar(x,y),e=document.createElement('span');
@@ -437,7 +437,7 @@ function golpear(desde){
 }
 function perderCorazon(){
   if(!modo().corazones)return;corazones--;
-  if(corazones<=0){corazones=modo().corazones;score=Math.max(0,score-5);volver();calmarJefe();toast('Vuelves al último portal (−5 ✦)',2200)}
+  if(corazones<=0){corazones=modo().corazones;const pelea=jefeActivo(nivel.jefe);if(!pelea)score=Math.max(0,score-5);volver();calmarJefe();toast(pelea?'¡Casi! El rey se ha cansado un poco. ¡Otra vez!':'Vuelves al último portal (−5 ✦)',2400)}
   updateHUD();
 }
 function volver(){
